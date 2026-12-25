@@ -1,0 +1,7 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Instrument+Sans:wght@400;600&family=Newsreader:opsz@6..72&family=Lexend&display=swap");
+:root{--paper:#f6f1e7;--card:#fffdf8;--ink:#14231e;--green:#173f35;--red:#d4502f;--gold:#f2c14e;--line:#14231e1f;
+  /* Your background picture: save it as public/background.jpg */
+  --photo:url("/background.jpg");font-family:"Instrument Sans",sans-serif;background:var(--paper);color:var(--ink)}
+html{scroll-behavior:smooth}body{margin:0}
+/* beige veil over the photo so text stays readable; soft green and beige until the photo is added */
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(#f6f1e7cc,#f6f1e7cc),var(--photo) center/cover,radial-gradient(circle at 100% 0,#2f6b5466,transparent 55%),radial-gradient(circle at 0 100%,#cbb27a88,transparent 55%),#f6f1e7}h1,h2,h3,.logo{font-family:Fraunces,serif;font-weight:400;letter-spacing:-.02em}
