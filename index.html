@@ -2,14 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="theme-color" content="#f8f7f1" />
-    <meta name="description" content="Clariv is a thoughtful reading space to read, listen, ask, debate and remember more." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Clariv — Read More. Understand Deeper.</title>
+    <meta name="theme-color" content="#f7f7f4" />
+    <meta name="description" content="Make sense of the things you read with Clariv." />
+    <title>Clariv — make it make sense</title>
   </head>
   <body>
+    <div id="splash" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#f8f9f4;transition:opacity .3s"><img src="/logo.png" alt="" style="width:240px;transition:transform .3s" /></div>
+    <script>
+      // Half a second of logo, then it glides to its place in the menu.
+      setTimeout(function () {
+        var splash = document.getElementById('splash'), img = splash.firstElementChild, to = document.getElementById('brand-logo');
+        var a = img.getBoundingClientRect(), b = to && to.getBoundingClientRect();
+        if (b && b.width && b.right > 0) img.style.transform = 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px,' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px) scale(' + b.width / a.width + ')';
+        splash.style.opacity = '0'; splash.style.pointerEvents = 'none';
+        setTimeout(function () { splash.remove(); }, 320);
+      }, 500);
+    </script>
     <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

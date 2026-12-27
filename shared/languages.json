@@ -1,0 +1,13 @@
+[
+  { "code": "en-IN", "label": "English", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "ishita" },
+  { "code": "hi-IN", "label": "Hindi", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "priya" },
+  { "code": "bn-IN", "label": "Bengali", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "roopa" },
+  { "code": "ta-IN", "label": "Tamil", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "ritu" },
+  { "code": "te-IN", "label": "Telugu", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "neha" },
+  { "code": "mr-IN", "label": "Marathi", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "priya" },
+  { "code": "gu-IN", "label": "Gujarati", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "priya" },
+  { "code": "kn-IN", "label": "Kannada", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "ishita" },
+  { "code": "ml-IN", "label": "Malayalam", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "pooja" },
+  { "code": "pa-IN", "label": "Punjabi", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "roopa" },
+  { "code": "od-IN", "label": "Odia", "translationModel": "mayura:v1", "speechModel": "bulbul:v3", "speaker": "pooja" }
+]
