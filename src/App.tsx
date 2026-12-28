@@ -1,3 +1,4 @@
+import type React from 'react';
 import { Children, cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { samples, translationLanguages, type ReadingArticle } from './data';
 import { askCompanion, getApiStatus, narrate, translate, understand, type ApiStatus } from './sarvam';
@@ -8,7 +9,7 @@ type Theme = 'paper' | 'white' | 'night';
 type FontFamily = 'serif' | 'sans' | 'dyslexia';
 type TranslationMode = 'original' | 'translated' | 'parallel';
 type DestinationPanel = 'library' | 'explore' | null;
-type AppView = 'home' | 'library' | 'reader' | 'explore' | 'progress' | 'story';
+type AppView = 'home' | 'library' | 'reader' | 'explore' | 'progress' | 'story' | 'sign';
 type TranslationEntry = { targetLanguage: string; paragraphs: (string | null)[]; status?: 'partial' | 'complete' };
 type PassageTranslation = { original: string; originalLanguage: string; originalLanguageCode: string; translatedText: string; targetLanguage: string; targetLanguageCode: string; sourceLanguageCode: string; status: 'complete' };
 type SpeechScope = 'reading' | 'word' | 'assistance' | 'translation';
@@ -157,7 +158,8 @@ function todayKey(date = new Date()) {
 
 
 
-import { PageTools, PhotoUpload, StoryPage, WeekTime, breakWords, streakDays, useSiteTime } from './extras';
+import Jerry, { JerryArt, envs } from './Jerry';
+import { SignStory, PageTools, PhotoUpload, StoryPage, WeekTime, breakWords, streakDays, useSiteTime } from './extras';
 import { Account, loadChapter, paginate, track } from './account';
 
 type CatalogBook = { _id: string; title: string; author: string; category: string; year?: string; minutes?: number; section_count?: number };
@@ -221,7 +223,7 @@ export default function App() {
   const [activeArticleId, setActiveArticleId] = useState(stored.activeArticleId);
   const [view, setView] = useState<AppView>(() => {
     const destination = window.location.hash.slice(1);
-    return ['home', 'library', 'reader', 'explore', 'progress', 'story'].includes(destination) ? destination as AppView : 'home';
+    return ['home', 'library', 'reader', 'explore', 'progress', 'story', 'sign'].includes(destination) ? destination as AppView : 'home';
   });
   const [currentParagraph, setCurrentParagraph] = useState(stored.progress[stored.activeArticleId]?.paragraph ?? 0);
   const [sessionSeconds, setSessionSeconds] = useState(0);
@@ -371,7 +373,7 @@ export default function App() {
       const destination = window.location.hash.slice(1);
       setMobileNavOpen(false);
       setSettingsOpen(false);
-      setView(['home', 'library', 'reader', 'explore', 'progress', 'story'].includes(destination) ? destination as AppView : 'home');
+      setView(['home', 'library', 'reader', 'explore', 'progress', 'story', 'sign'].includes(destination) ? destination as AppView : 'home');
     };
     window.addEventListener('popstate', syncDestination);
     return () => window.removeEventListener('popstate', syncDestination);
@@ -586,6 +588,9 @@ export default function App() {
   function closeProgress() {
     setView(previousView.current === 'progress' ? 'home' : previousView.current);
   }
+
+  const [env, setEnv] = useState(() => { try { return localStorage.getItem('clariv.env') ?? 'library-nook'; } catch { return 'library-nook'; } });
+  useEffect(() => { try { localStorage.setItem('clariv.env', env); } catch { /* storage blocked */ } }, [env]);
 
   function navigateTo(destination: Exclude<AppView, 'progress'>) {
     setDestinationPanel(null);
@@ -1494,7 +1499,7 @@ export default function App() {
   const todayReadingSeconds = (stored.daySeconds[todayKey()] ?? 0) + Math.max(0, sessionSeconds - lastPersistedSession.current);
   const todayGoalPercent = Math.min(100, Math.round(todayReadingSeconds / Math.max(stored.goalMinutes * 60, 1) * 100));
   const greeting = todayDate.getHours() < 12 ? 'Good morning' : todayDate.getHours() < 18 ? 'Good afternoon' : 'Good evening';
-  const headerTitle = view === 'home' ? 'Home' : view === 'library' ? 'My Library' : view === 'reader' ? 'Reader' : view === 'explore' ? 'Explore' : view === 'story' ? 'Create story' : 'Progress';
+  const headerTitle = view === 'home' ? 'Home' : view === 'library' ? 'My Library' : view === 'reader' ? 'Reader' : view === 'explore' ? 'Explore' : view === 'story' ? 'Create story' : view === 'sign' ? 'Sign story' : 'Progress';
   const saveArticle = (added: ReadingArticle) => {
     setStored((previous) => ({ ...previous, customArticles: [added, ...previous.customArticles] }));
     openArticle(added.id);
@@ -1535,7 +1540,7 @@ export default function App() {
   const readerFontFamily = stored.fontFamily === 'serif' ? 'Georgia, "Times New Roman", serif' : stored.fontFamily === 'sans' ? 'Arial, sans-serif' : 'OpenDyslexic, "Comic Sans MS", Verdana, sans-serif';
 
   return dyslexicWords((
-    <div ref={appRoot} className={`clariv-app min-h-screen theme-${stored.theme} ${stored.highContrast ? 'contrast-high' : ''} ${stored.dyslexicMode ? 'dyslexic-page' : ''} ${fullscreen ? 'reader-fullscreen' : ''}`}>
+    <div ref={appRoot} data-env={env || undefined} style={env ? { '--env': `url(/themes/${env}.jpg)` } as React.CSSProperties : undefined} className={`clariv-app min-h-screen theme-${stored.theme} ${stored.highContrast ? 'contrast-high' : ''} ${stored.dyslexicMode ? 'dyslexic-page' : ''} ${fullscreen ? 'reader-fullscreen' : ''}`}>
       <aside className={`app-sidebar ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Clariv navigation">
         <a className="brand sidebar-brand" href="#home" aria-label="Clariv home" onClick={(event) => { event.preventDefault(); navigateTo('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><img className="x-logo" id="brand-logo" src="/logo.png" alt="Clariv" /></a>
         <div className="sidebar-caption">YOUR READING SPACE</div>
@@ -1544,6 +1549,7 @@ export default function App() {
           <button type="button" className={`sidebar-link ${view === 'library' ? 'active' : ''}`} aria-current={view === 'library' ? 'page' : undefined} onClick={() => navigateTo('library')}><Icon name="book" size={18} /><span>My Library</span></button>
           <button type="button" className={`sidebar-link ${view === 'reader' ? 'active' : ''}`} aria-current={view === 'reader' ? 'page' : undefined} onClick={() => navigateTo('reader')}><Icon name="bookOpen" size={18} /><span>Reader</span></button>
           <button type="button" className={`sidebar-link ${view === 'story' ? 'active' : ''}`} onClick={() => navigateTo('story')}><Icon name="chat" size={18} /><span>Create story</span></button>
+          <button type="button" className={`sidebar-link ${view === 'sign' ? 'active' : ''}`} onClick={() => navigateTo('sign')}><span aria-hidden>🤟</span><span>Sign story</span></button>
           <button type="button" className={`sidebar-link ${view === 'explore' ? 'active' : ''}`} aria-current={view === 'explore' ? 'page' : undefined} onClick={() => navigateTo('explore')}><Icon name="globe" size={18} /><span>Explore</span></button>
           <button type="button" className={`sidebar-link ${view === 'progress' ? 'active' : ''}`} aria-current={view === 'progress' ? 'page' : undefined} onClick={openProgress}><Icon name="clock" size={18} /><span>Progress</span></button>
         </nav>
@@ -1577,6 +1583,7 @@ export default function App() {
           <section className="home-greeting">
             <div><span className="home-eyebrow">YOUR READING SPACE</span><h1>{greeting}, reader.</h1><p>A good page is never far away. Pick up where you left off.</p></div>
             <button type="button" className="home-secondary home-browse-button" onClick={() => navigateTo('library')}><Icon name="book" size={16} /> Browse library</button>
+            <div className="home-hero-jerry"><JerryArt /></div>
           </section>
           <section className="home-dashboard-grid" aria-label="Your reading overview">
             <article className="home-featured-book">
@@ -1624,7 +1631,7 @@ export default function App() {
         </main> : view === 'explore' ? <main className="destination-page explore-destination">
           <div className="destination-page-heading"><span className="home-eyebrow">A PLACE TO BEGIN</span><h1>Explore</h1><p>Original short readings, ready to open at your own pace.</p></div>
           <div className="home-reading-grid">{samples.map((item, index) => <button type="button" key={item.id} className={`home-reading-card home-reading-card-${index + 1}`} onClick={() => openArticle(item.id)}><span>{item.category} · {item.minutes} min</span><strong>{item.title}</strong><p>{item.paragraphs[0]}</p><span className="home-card-open">Open reading <Icon name="arrow" size={14} /></span></button>)}</div>
-        </main> : view === 'story' ? <StoryPage onSave={saveArticle} /> : view === 'progress' ? <ProgressPanel
+        </main> : view === 'sign' ? <SignStory onSave={saveArticle} /> : view === 'story' ? <StoryPage onSave={saveArticle} /> : view === 'progress' ? <ProgressPanel
           open={true}
           onClose={closeProgress}
           daySeconds={stored.daySeconds}
@@ -1865,6 +1872,7 @@ export default function App() {
             <label className="settings-select-row">Font family<select value={stored.fontFamily} onChange={(event) => updateReadingPreference('fontFamily', event.target.value as FontFamily)}><option value="sans">Clean sans</option><option value="serif">Book serif</option><option value="dyslexia">OpenDyslexic (if installed)</option></select></label>
             <div className="settings-bottom"><span>Page tone</span><div className="theme-choices">{(['paper', 'white', 'night'] as Theme[]).map((theme) => <button key={theme} type="button" className={`tone-choice tone-${theme} ${stored.theme === theme ? 'selected' : ''}`} onClick={() => updateReadingPreference('theme', theme)} aria-label={`${theme === 'paper' ? 'Warm' : theme === 'white' ? 'White' : 'Dark'} page tone`} aria-pressed={stored.theme === theme}>{stored.theme === theme && <Icon name="check" size={12} />}</button>)}</div></div>
             <label className="settings-check-row"><input type="checkbox" checked={stored.highContrast} onChange={(event) => updateReadingPreference('highContrast', event.target.checked)} />Higher text contrast</label>
+            <div><span>Environment</span><div className="env-grid">{envs.map(([id, name]) => <button key={id} type="button" aria-pressed={env === id} onClick={() => setEnv(id)}><i style={id ? { backgroundImage: `url(/themes/${id}.jpg)` } : undefined} />{name}</button>)}</div></div>
           </div>
           <details className="advanced-reader-settings"><summary>More reading adjustments</summary><div>
             <label className="range-label"><span>Line spacing</span><span>{stored.lineHeight.toFixed(2)}×</span><input type="range" min="1.4" max="2.4" step="0.05" value={stored.lineHeight} onChange={(event) => updateReadingPreference('lineHeight', Number(event.target.value))} /></label>
@@ -1883,6 +1891,9 @@ export default function App() {
 
       {destinationPanel && <button type="button" className="mobile-scrim" aria-label="Close navigation panel" onClick={() => setDestinationPanel(null)} />}
       {companionOpen && <button type="button" className="companion-scrim" aria-label="Close companion" onClick={() => setCompanionOpen(false)} />}
+      <Jerry view={view} actions={{
+        go: (to) => to === 'progress' ? openProgress() : to === 'settings' ? openSettings() : to === 'companion' ? openCompanion() : navigateTo(to as Exclude<AppView, 'progress'>),
+        listen: () => { if (!isPlaying) toggleNarration(); }, stop: stopNarration, setEnv }} />
       <audio
         ref={audioElement}
         className="sr-only"

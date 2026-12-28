@@ -1,3 +1,4 @@
+import { JerryArt, storyOrder } from './Jerry';
 import { useEffect, useRef, useState } from 'react';
 import { askCompanion, narrate } from './sarvam';
 import { translationLanguages, type ReadingArticle } from './data';
@@ -230,9 +231,9 @@ export function PageTools({ slot, title }: { slot: HTMLElement | null; title: st
       {busy && <p role="status">Working…</p>}
     </section>
     <section className="x-tools" aria-label="Debate the author">
-      <h3>Debate the author</h3>
-      <p className="x-hint">The AI plays the author. These are not the real person’s words.</p>
-      {!signOpen && talk.map((m, i) => <p key={i} className={`x-box ${m.role}`}><b>{m.role === 'user' ? 'You' : 'Author (AI)'}:</b> {m.content}</p>)}
+      <h3>Debate with Jerry</h3>
+      <p className="x-hint">Jerry plays the author. These are not the real person’s words.</p>
+      {!signOpen && talk.map((m, i) => <p key={i} className={`x-box ${m.role}`}><b>{m.role === 'user' ? 'You' : 'Jerry (AI)'}:</b> {m.content}</p>)}
       <form className="x-row" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) void send(draft); }}>
         <button type="button" onClick={() => void startSign()}>Sign language</button>
         <button type="button" onClick={startVoice}>Speak your thought</button>
@@ -262,16 +263,34 @@ export function StoryPage({ onSave }: { onSave: (a: ReadingArticle) => void }) {
   const [form, setForm] = useState({ genre: 'Adventure', characters: '', wish: '', language: 'en-IN' });
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [dictating, dictate] = useRecorder(async (audio) => { try { const { text } = await post('/dictate', { audio, language: form.language }); setForm((f) => ({ ...f, wish: `${f.wish} ${text}`.trim() })); } catch (x) { setError((x as Error).message); } }, setError);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    let timer = 0;
+    const take = () => {
+      const order = storyOrder.next; if (!order) return; storyOrder.next = undefined;
+      const { characters, submit, ...rest } = order; let i = 0;
+      setForm((f) => ({ ...f, ...(rest.genre && { genre: rest.genre }), ...(rest.wish && { wish: rest.wish }) }));
+      if (submit && !characters) setForm((f) => f.characters ? f : { ...f, characters: 'Jerry, a curious red panda' });
+      const type = () => {
+        if (characters && i < characters.length) { const part = characters.slice(0, ++i); setForm((f) => ({ ...f, characters: part })); timer = window.setTimeout(type, 30); }
+        else if (submit) timer = window.setTimeout(() => formRef.current?.requestSubmit(), 80);
+      };
+      type();
+    };
+    take(); window.addEventListener('jerry:story', take);
+    return () => { window.removeEventListener('jerry:story', take); window.clearTimeout(timer); };
+  }, []);
+  useEffect(() => { if (busy) window.dispatchEvent(new CustomEvent('jerry:mood', { detail: 'write' })); }, [busy]);
   const set = (key: string) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
   return <main className="destination-page"><div className="destination-page-heading"><h1>Create your own story</h1><p>Your story opens in the Reader and is saved in your Library.</p></div>
-    <form className="x-story" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(''); try { const s = await post('/story', form); track('story', { title: s.title, genre: form.genre, prompt: `${form.characters}. ${form.wish}`, content: s.paragraphs.join('\n\n') }); onSave(newArticle(s.title, s.paragraphs, form.language, 'My story')); } catch (x) { setError((x as Error).message); setBusy(false); } }}>
+    <div className="story-split"><form ref={formRef} className="x-story" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(''); try { const s = await post('/story', form); track('story', { title: s.title, genre: form.genre, prompt: `${form.characters}. ${form.wish}`, content: s.paragraphs.join('\n\n') }); window.dispatchEvent(new CustomEvent('jerry:mood', { detail: 'sleep' })); onSave(newArticle(s.title, s.paragraphs, form.language, 'My story')); } catch (x) { setError((x as Error).message); setBusy(false); window.dispatchEvent(new CustomEvent('jerry:mood', { detail: 'idle' })); } }}>
       <label>Genre<select value={form.genre} onChange={set('genre')}>{['Adventure', 'Fantasy', 'Mystery', 'Funny', 'Science fiction', 'Friendship', 'Folk tale'].map((g) => <option key={g}>{g}</option>)}</select></label>
       <label>Characters<input required value={form.characters} onChange={set('characters')} placeholder="Meera, a shy robot, a talking parrot" /></label>
       <label>Anything else you want<textarea rows={3} value={form.wish} onChange={set('wish')} placeholder="They find a map under a banyan tree" /></label>
       <button type="button" onClick={dictate}>{dictating ? '⏹ Done' : '🎤 Say it instead'}</button>
       <label>Language<select value={form.language} onChange={set('language')}>{translationLanguages.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</select></label>
       <button className="x-primary" disabled={busy}>{busy ? 'Writing…' : 'Create story'}</button>{error && <p role="alert" className="x-error">{error}</p>}
-    </form></main>;
+    </form><aside className="story-jerry"><JerryArt mood={busy ? 'write' : 'idle'} /><p>{busy ? 'Jerry is writing your story…' : 'Jerry is waiting for your idea.'}</p></aside></div></main>;
 }
 
 export function PhotoUpload({ onSave }: { onSave: (a: ReadingArticle) => void }) {
@@ -300,4 +319,33 @@ export function WeekTime({ days }: { days: Record<string, number> }) {
   const week = [6, 5, 4, 3, 2, 1, 0].map((b) => ({ label: new Date(`${day(b)}T12:00`).toLocaleDateString('en', { weekday: 'narrow' }), min: Math.round((days[day(b)] ?? 0) / 60) }));
   const max = Math.max(1, ...week.map((d) => d.min));
   return <div className="x-week" aria-label="Time spent this week"><small>This week · {week[6].min} min on site today</small><div>{week.map((d, i) => <span key={i} title={`${d.min} min`}><i style={{ height: `${(d.min / max) * 40 + 2}px` }} />{d.label}</span>)}</div></div>;
+}
+
+export function SignStory({ onSave }: { onSave: (a: ReadingArticle) => void }) {
+  const video = useRef<HTMLVideoElement>(null); const stream = useRef<MediaStream | null>(null);
+  const [camera, setCamera] = useState(false); const [text, setText] = useState(''); const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
+  const run = async (label: string, job: () => Promise<void>) => { setBusy(true); setStatus(label); try { await job(); } catch (e) { setStatus((e as Error).message); } setBusy(false); };
+  const start = () => run('Opening camera…', async () => { stream.current = await navigator.mediaDevices.getUserMedia({ video: true }); video.current!.srcObject = stream.current; await video.current!.play(); setCamera(true); setStatus('Camera ready.'); });
+  const read = () => run('Sign now…', async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }); const frames: string[] = [];
+    for (let i = 0; i < 8; i++) { await new Promise((r) => setTimeout(r, 500)); setStatus(`Sign now… ${8 - i}`); canvas.getContext('2d')!.drawImage(video.current!, 0, 0, 480, 360); frames.push(canvas.toDataURL('image/jpeg', 0.55).split(',')[1]); }
+    setStatus('Reading your signs…');
+    const r = await post('/sign', { frames, language: 'en-IN' });
+    if (!r.text?.trim() || r.text.trim() === '[UNCLEAR]') { setStatus('I could not read that. Try again with your hands in frame.'); return; }
+    setText((old) => `${old} ${r.text}`.trim()); setStatus('Check the words, then create your story.');
+  });
+  const create = () => run('Jerry is writing your story…', async () => {
+    const s = await post('/story', { genre: 'Friendship', characters: 'Choose characters that suit the idea', wish: `A two paragraph story about: ${text}`, language: 'en-IN' });
+    onSave(newArticle(s.title, s.paragraphs, 'en-IN', 'My story'));
+  });
+  return <main className="destination-page sign-story"><div className="destination-page-heading"><h1>Sign a story</h1><p>Sign a short thought, check the words, and turn them into a story.</p></div>
+    <div className="story-split"><div><video ref={video} muted playsInline aria-label="Camera preview" />
+      <div className="x-row">{camera ? <button disabled={busy} onClick={read}>Read my signs</button> : <button disabled={busy} onClick={start}>Turn on camera</button>}
+        {[['👍', 'yes'], ['👎', 'no'], ['✋', 'stop'], ['🤟', 'I love you'], ['👋', 'hello']].map(([emoji, word]) => <button key={word} onClick={() => setText((old) => `${old} ${word}`.trim())}>{emoji} {word}</button>)}</div>
+      <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Your signed words appear here" aria-label="Detected words" />
+      <div className="x-row"><button className="x-primary" disabled={busy || !text} onClick={create}>Create story</button></div><p role="status">{status}</p>
+      <small>Up to 8 camera snapshots are sent to the AI service when you press Read my signs.</small></div>
+      <aside className="story-jerry"><JerryArt mood={busy ? 'write' : 'idle'} /></aside></div></main>;
 }

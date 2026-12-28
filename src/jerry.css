@@ -1,0 +1,45 @@
+.jerry{position:fixed;right:16px;bottom:16px;width:112px;z-index:90;transition:all 30ms}
+.jerry button{background:none;border:0;padding:0;width:100%;cursor:pointer;border-radius:30px;filter:drop-shadow(0 8px 10px #0004)}
+.jerry.on button{background:radial-gradient(#ffd45c99,transparent 70%)}
+.jerry.reading{width:220px}
+.jerry.big{width:min(380px,75vw);right:22vw;bottom:14vh;z-index:1001}
+.jerry-veil{position:fixed;inset:0;z-index:1000;background:#1b241955;backdrop-filter:blur(2px)}
+.jerry-say{background:#fffdf5;color:#173524;padding:12px;border-radius:18px;text-align:center;font-weight:600;display:grid;gap:8px}
+.jerry-say input{border:1px solid #cbd5c0;border-radius:10px;padding:6px 10px;font-weight:400}
+.jerry-spark{position:fixed;left:0;top:0;z-index:1002;font-size:30px;pointer-events:none}
+.jerry-art{display:block;position:relative;animation:j-breathe 3s ease-in-out infinite;transform-origin:50% 100%}
+.jerry-art img{width:100%;display:block}
+.jerry-art.tilt{animation:j-tilt 2s ease-in-out 2}.jerry-art.hop{animation:j-hop .7s ease 2}.jerry-art.sniff{animation:j-sniff .5s 6}
+.jerry-art.write{animation:j-tilt 1s infinite}.jerry-art.sleep{animation-duration:5s;transform:rotate(5deg)}
+.jerry-pen{position:absolute;left:58%;top:55%;font-size:2.4rem;font-style:normal;animation:j-write .45s infinite alternate}
+.jerry-zzz{position:absolute;right:0;top:0;color:#315b42;font-weight:800;animation:j-hop 2s infinite}
+@keyframes j-breathe{50%{transform:scale(1.025,.985)}}@keyframes j-tilt{30%{transform:rotate(-5deg)}70%{transform:rotate(5deg)}}
+@keyframes j-hop{50%{transform:translateY(-12px)}}@keyframes j-sniff{50%{transform:translateY(3px) scale(1.02,.98)}}@keyframes j-write{to{transform:translate(18px,6px) rotate(-18deg)}}
+/* environments */
+.clariv-app[data-env]{background:var(--env) center/cover fixed!important}
+.clariv-app[data-env] :is(.app-shell-main,.app-layout,.home-main,.home-greeting){background:transparent!important}
+.clariv-app[data-env] :is(.app-sidebar,.app-header){background:#fffaee99!important;backdrop-filter:blur(14px) saturate(1.3);border-color:#ffffff55!important;box-shadow:none}
+.clariv-app[data-env] :is(.home-greeting>div:first-child,.destination-page-heading){background:#fffaeecc;border-radius:22px;padding:16px 20px;backdrop-filter:blur(8px);color:#173524;width:fit-content}
+.home-hero-jerry{width:min(300px,30vw);margin-left:auto}
+.env-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.env-grid button{border:2px solid transparent;border-radius:12px;background:none;color:inherit;font-size:11px;padding:2px;cursor:pointer}
+.env-grid button[aria-pressed=true]{border-color:#2f6b3f}
+.env-grid i{display:block;height:52px;border-radius:9px;background:#f5f4ec center/cover}
+.story-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,380px);gap:32px;align-items:center}
+.story-jerry{text-align:center;font-weight:700}.story-jerry p{background:#fffaeedd;color:#173524;border-radius:14px;padding:10px}
+.sign-story video{width:100%;max-width:560px;border-radius:18px;background:#0002;transform:scaleX(-1)}
+@media(max-width:800px){.jerry{width:80px;bottom:80px}.jerry.big{right:12vw;bottom:22vh}.story-split{grid-template-columns:1fr}.home-hero-jerry{display:none}}
+@media(prefers-reduced-motion:reduce){.jerry-art,.jerry-pen,.jerry-zzz{animation:none!important}}
+/* keep text readable on every backdrop */
+.clariv-app[data-env] .app-layout:not(.home-layout)>main,.clariv-app[data-env] .home-main>section:not(.home-greeting){background:#fffaeeeb!important;border-radius:22px;padding:18px}
+.clariv-app.theme-night[data-env] :is(.app-sidebar,.app-header,.app-layout:not(.home-layout)>main,.home-main>section:not(.home-greeting),.home-greeting>div:first-child){background:#17221ce6!important;color:#f1f3e8}
+/* mockup-style hero and theme-tinted bars */
+.clariv-app[data-env]{--tint:#fff8e9}
+.clariv-app[data-env*=forest]{--tint:#f3f7e4}.clariv-app[data-env*=sky],.clariv-app[data-env*=lake]{--tint:#eef7fd}.clariv-app[data-env*=dreamy]{--tint:#fdf0f2}
+.clariv-app:not(.theme-night)[data-env] :is(.app-sidebar,.app-header){background:color-mix(in srgb,var(--tint) 72%,transparent)!important}
+.clariv-app[data-env] .app-header{border:0}
+@media(min-width:801px){.home-greeting{position:relative;min-height:320px}.home-hero-jerry{position:absolute;right:3%;bottom:-24px;width:min(430px,36vw)}
+.clariv-app:not(.theme-night)[data-env] .home-greeting>div:first-child{background:radial-gradient(closest-side,#fffaeee6,#fffaee00);backdrop-filter:none;max-width:55%}
+.clariv-app[data-env] .home-greeting h1{font-size:clamp(2rem,3.6vw,3.2rem)}
+.jerry.big{right:calc(50% - 190px)}}
+.jerry-veil{backdrop-filter:blur(1.5px)}
