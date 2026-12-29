@@ -1,83 +1,690 @@
-# Clariv
+# 📚 CLARIV — Read in the Way That Works for You.
 
-**Read in the way that works for you. Understand what you read. Build a habit that lasts.**
+### An adaptive, dyslexia-friendly, multilingual reading and learning companion.
 
-Clariv is an adaptive, multilingual reading companion for people who want a more comfortable way into a page—whether they are learning a language, meeting an unfamiliar idea, or simply trying to make reading part of the day.
+**Clariv** is an accessibility-focused reading platform designed to make reading easier, understanding faster, learning more engaging and communication more inclusive.
 
-## The demo journey
+Reading should never feel like a barrier. Yet millions of people struggle with long words, complicated paragraphs, unfamiliar vocabulary, language differences and maintaining concentration while reading.
 
-1. Start at Home, continue the saved reading, choose a sample from Explore, or open a local `.txt` from Library.
-2. Read in the original interface, then open reader settings for presets and optional typography, spacing, contrast, width, focus, and page tone controls.
-3. Open Translate, choose a language, and translate a passage or the whole document. Switch between original, translated, and parallel reading without replacing the source text.
-4. Listen sentence-by-sentence with Sarvam Bulbul when a key is configured, or explicitly use the browser/device voice in sample mode. Pause/resume and sentence highlighting are built into the reader.
-5. Select text to explain or simplify it, or open the collapsible companion for questions grounded in the current reading. Save a bookmark and find your reading rhythm and custom timer in Progress.
+Clariv brings together dyslexia-friendly reading tools, AI-powered explanations, multilingual translation, natural-sounding narration, an interactive AI companion, vocabulary development, reading analytics and engaging learning experiences in one platform.
 
-## What is included
+From helping someone read their first difficult paragraph to encouraging them to debate ideas, learn languages and build lifelong reading habits, Clariv adapts to the reader.
 
-- **Comfortable reader:** Standard, Focus, Comfortable, and Dyslexia-friendly presets set real starting preferences. The reader toolbar has matching controls for font size, font family, focus, narration, and speed from 0.5× to 2.0×. Dyslexia mode applies across the app and breaks longer words with alternating separators. These are configurable reading supports, not medical treatment.
-- **Library:** Browse the bundled book catalog by genre, starting with Fiction. Covers show book titles and authors; newspaper covers show the edition date. Search readings by title, author, or genre. Import validated plain-text `.txt` files up to 2 MB; empty, unreadable, and unsupported files report an error. Source text is not replaced by AI output.
-- **Narration:** Sarvam Bulbul `POST /text-to-speech` (Bulbul v3) synthesizes sentence-sized audio with adjustable pace. The matching sentence is highlighted during playback. When no key is configured, narration uses the browser’s speech engine and is labelled as device/demo voice.
-- **Translation:** Mayura v1 translates a selected passage or the complete document into Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, or English. Paragraphs are translated progressively, completed paragraphs are cached for recovery, and original-only, translated-only, and parallel views preserve the original and reading position.
-- **Understanding and companion:** Sarvam-105B explains, simplifies, defines, or contextualizes vocabulary, and answers short questions grounded in the current paragraph. A floating dictionary lookup accepts pasted words. Saved vocabulary can be expanded in Library and syncs to a signed-in account when the database is configured.
-- **Debate and sign input:** The reader can run a voice debate or open a camera sign mode. Sign mode samples up to eight local camera frames when the reader sends a turn, asks the configured multimodal Sarvam model to interpret them, then speaks the author's reply. Camera snapshots are sent to the AI service only after the reader presses Send signed thought; results can vary by sign language and clarity.
-- **Continuity and statistics:** Reading position (restored to the saved paragraph), bookmarks, saved vocabulary, reader preferences, imported text, daily/weekly goals, daily reading time, contextual reader sessions, and custom timer history are saved in this browser’s local storage. Signed-in accounts can also sync saved vocabulary when MongoDB is configured. Statistics includes time/session charts, streaks, document/language/mode/listening breakdowns, and goal history. Older installs retain daily time totals, while session-level breakdowns begin when the updated tracker is first used; unavailable history is shown as unavailable, not zero.
+**Read better. Understand more. Learn continuously. Grow confidently.**
 
-## Run locally
+---
 
-Requires Node.js 20 or newer.
+# 🌟 1. WHY CLARIV?
+
+Traditional reading applications focus on displaying text. Clariv focuses on helping people understand, interact with and learn from that text.
+
+Readers may experience difficulties with:
+
+- Recognising and processing long or unfamiliar words.
+- Maintaining focus while reading lengthy passages.
+- Understanding complicated vocabulary and sentence structures.
+- Reading content in unfamiliar languages.
+- Remembering information and developing vocabulary.
+- Maintaining consistent reading habits.
+- Expressing their understanding and communicating ideas.
+
+Clariv addresses these challenges through an integrated collection of accessibility, AI, language, reading and productivity tools.
+
+Our philosophy is simple:
+
+**Technology should adapt to different readers, rather than expecting every reader to adapt to technology.**
+
+---
+
+# ♿ 2. DYSLEXIA-FRIENDLY READING EXPERIENCE
+
+Accessibility is at the heart of Clariv.
+
+Clariv provides a dedicated dyslexia-friendly reading environment designed to make text more comfortable to visually process.
+
+### Dyslexia-friendly word segmentation
+
+Long words can be automatically divided into smaller visual parts using alternating separators.
+
+This helps readers approach unfamiliar or lengthy words in smaller chunks rather than processing the entire word at once.
+
+The segmentation system also supports multiple writing systems through Unicode-aware text processing.
+
+### Customisable reading environment
+
+Readers can personalise their experience through:
+
+- Dyslexia-friendly reading presets.
+- Adjustable font sizes.
+- Different font-family options.
+- Customisable line spacing.
+- Paragraph spacing controls.
+- Reading-width adjustments.
+- Background and page-tone preferences.
+- Contrast adjustments.
+- Focus reading mode.
+- Comfortable reading presets.
+
+### Focus Mode
+
+Reduce visual distractions and concentrate on the text being read.
+
+### Reading presets
+
+Choose between:
+
+- Standard
+- Focus
+- Comfortable
+- Dyslexia-friendly
+
+These accessibility features support different reading preferences and are not intended as medical treatment or a substitute for professional assessment.
+
+---
+
+# 🐾 3. MEET JERRY — YOUR INTERACTIVE READING COMPANION
+
+Jerry is Clariv's friendly animated mascot and interactive voice-controlled assistant.
+
+Jerry makes Clariv more engaging by helping readers interact with the platform without navigating every feature manually.
+
+### What can Jerry do?
+
+- Navigate between Home, Library, Reader, Explore, Progress and Settings.
+- Search for books using voice commands.
+- Open selected books.
+- Start reading aloud.
+- Request narration in supported languages.
+- Switch between available reading themes.
+- Enable night mode and light mode.
+- Pause or stop narration.
+- Help users interact with the platform hands-free.
+
+Jerry responds to interactions through animated expressions, movements and visual feedback.
+
+### Jerry as a learning companion
+
+Jerry also participates in the voice-debate experience, allowing readers to discuss ideas and interact with content through spoken conversations.
+
+Our vision is to gradually evolve Jerry from a reading assistant into a personalised learning companion who supports reading, communication, critical thinking and future sign-language learning.
+
+---
+
+# 📖 4. THE CLARIV LIBRARY
+
+Clariv includes a built-in book library with readings organised by genre.
+
+Readers can discover books, explore different categories and continue their reading journeys without needing to upload their own material.
+
+### Library features
+
+- Browse books by genre.
+- Explore Fiction and other available categories.
+- Search by book title.
+- Search by author.
+- Discover readings through genre-based browsing.
+- Open individual books and reading sections.
+- View book covers, titles and author information.
+- Continue reading from saved positions.
+- Import personal `.txt` reading documents.
+
+The imported text feature supports plain-text files up to 2 MB.
+
+Clariv preserves original source text instead of replacing it with AI-generated rewrites.
+
+### Reading continuity
+
+Readers can return to previously opened content and continue from their saved reading position.
+
+The library is designed to make discovering and enjoying reading material simple and accessible.
+
+---
+
+# 🌍 5. MULTILINGUAL TRANSLATION POWERED BY SARVAM AI
+
+Language should never be a reason someone cannot enjoy reading.
+
+Clariv integrates Sarvam AI's Mayura translation model to help readers understand content across multiple Indian languages.
+
+### Supported languages
+
+- English
+- Hindi
+- Bengali
+- Tamil
+- Telugu
+- Marathi
+- Gujarati
+- Kannada
+- Malayalam
+- Punjabi
+- Odia
+
+### Translation features
+
+- Translate selected passages.
+- Translate complete reading documents.
+- Automatically identify the source language.
+- Preserve paragraph structure.
+- Translate longer documents in smaller sections.
+- Cache completed translated paragraphs for recovery.
+- Continue reading without losing the original text.
+
+### Three reading modes
+
+**Original Mode:** Read the original document.
+
+**Translated Mode:** Read the translated version.
+
+**Parallel Mode:** Compare the original and translated text together.
+
+Clariv also preserves reading position when switching between these views.
+
+This makes Clariv useful for multilingual readers, language learners and people who prefer reading in their native language.
+
+---
+
+# 🔊 6. TEXT-TO-SPEECH AND READING SPEED CONTROLS
+
+Clariv makes reading more flexible by allowing users to listen instead of relying entirely on visual reading.
+
+Powered by Sarvam's Bulbul v3 text-to-speech model, Clariv can convert reading passages into audio narration.
+
+### Audio features
+
+- Sentence-by-sentence narration.
+- Adjustable narration speed.
+- Play and pause controls.
+- Sentence highlighting during playback.
+- Language-specific narration.
+- Audio caching for recently requested sentences.
+- Reading and listening support in the reader.
+
+### Adjustable narration speed
+
+Readers can adjust narration pace between:
+
+**0.5× and 2.0×**
+
+This allows readers to slow down difficult passages or increase speed when comfortable.
+
+When Sarvam narration is not configured, Clariv can use the device's browser speech engine for supported demo narration.
+
+---
+
+# 📚 7. SMART DICTIONARY AND VOCABULARY TRACKING
+
+Understanding unfamiliar words is an important part of becoming a confident reader.
+
+Clariv includes vocabulary assistance to help readers understand words within their actual reading context.
+
+### Smart dictionary
+
+Readers can look up words and phrases to receive:
+
+- Simple definitions.
+- Parts of speech.
+- Short examples.
+- Contextually relevant explanations.
+
+### AI-powered vocabulary assistance
+
+Readers can select unfamiliar text to:
+
+- Understand its meaning.
+- Explain complicated passages.
+- Simplify difficult sentences.
+- Discover unfamiliar vocabulary.
+- Summarise reading sections.
+
+Clariv uses Sarvam's language models to provide concise and accessible explanations.
+
+### Personal vocabulary collection
+
+Readers can save unfamiliar words to their vocabulary collection.
+
+Saved vocabulary includes:
+
+- The word.
+- Its meaning.
+- The original reading context.
+- The book or article title.
+- The language.
+- The saved date.
+
+Readers can revisit their saved vocabulary and gradually develop their personal collection of new words.
+
+**Every reading experience becomes an opportunity to discover something new.**
+
+---
+
+# 🤖 8. AI READING COMPANION
+
+Sometimes reading a paragraph is not enough. Readers may have questions about what they have just read.
+
+Clariv includes an AI reading companion powered by Sarvam's language models.
+
+Readers can ask questions about their current reading passage.
+
+### What the AI companion can do
+
+- Explain difficult concepts.
+- Answer questions about the current passage.
+- Simplify complicated explanations.
+- Clarify unfamiliar terminology.
+- Help readers understand the author's ideas.
+- Provide concise contextual answers.
+
+The companion is designed to ground its responses in the supplied reading rather than freely inventing information.
+
+It also supports responses in the selected language.
+
+This makes reading more interactive and encourages curiosity instead of passive consumption.
+
+---
+
+# 📊 9. PROGRESS TRACKING AND READING STATISTICS
+
+Clariv is not just about helping people read. It is also about helping them build consistent reading habits.
+
+The Progress Dashboard allows readers to understand their reading activity and monitor their improvement over time.
+
+### Reading statistics
+
+Track:
+
+- Total reading time.
+- Daily reading activity.
+- Weekly reading activity.
+- Number of reading sessions.
+- Average session duration.
+- Current reading streak.
+- Longest reading streak.
+
+### Personal reading goals
+
+Readers can set:
+
+- Daily reading goals.
+- Weekly reading goals.
+
+Clariv displays progress towards these goals so readers can see how close they are to achieving their targets.
+
+### Reading activity charts
+
+Explore reading history through:
+
+- Last 7 days.
+- Last 30 days.
+- Last 90 days.
+- All tracked time.
+
+### Activity breakdowns
+
+Understand reading activity through breakdowns covering:
+
+- Documents.
+- Languages.
+- Reading modes.
+- Audio and listening activity.
+
+### Custom reading timer
+
+Clariv includes a reading timer to help users manage focused reading sessions.
+
+Features include:
+
+- Countdown timer.
+- Count-up timer.
+- Custom hours, minutes and seconds.
+- Pause and resume.
+- Optional break intervals.
+- Reading and break history.
+
+### Why progress tracking matters
+
+Progress tracking helps transform reading from an occasional activity into a sustainable habit.
+
+Instead of simply asking how many pages someone has read, Clariv helps readers understand how consistently they are spending time learning.
+
+---
+
+# 🎙️ 10. DEBATE, COMMUNICATION AND CRITICAL THINKING
+
+Clariv believes learning should go beyond reading and memorising information.
+
+Readers should also be encouraged to question ideas, develop opinions, express themselves and think critically.
+
+### Interactive Voice Debate with Jerry
+
+Jerry participates in an interactive voice-debate experience where readers can discuss topics and ideas through spoken conversations.
+
+The experience includes:
+
+- Microphone-based voice input.
+- AI-generated responses.
+- Spoken replies.
+- Interactive discussions.
+- Listening, thinking and speaking states.
+
+### Future Debate Learning Academy
+
+We plan to expand Clariv into a more structured debate-learning environment.
+
+Our planned learning experiences include:
+
+**1. Beginner Debate Practice**
+
+Learn how debates work, express opinions clearly and build confidence in speaking.
+
+**2. Pro vs Con Challenges**
+
+Explore both sides of a topic, defend a position and understand opposing viewpoints.
+
+**3. Rebuttal Training**
+
+Learn how to respond to opposing arguments, identify weaknesses in reasoning and construct counterarguments.
+
+**4. Critical Thinking Challenges**
+
+Practise evaluating evidence, questioning assumptions and developing logical arguments.
+
+**5. Public Speaking Practice**
+
+Improve communication, organise thoughts and develop confidence when presenting ideas.
+
+**6. AI Debate Coach — Jerry**
+
+Practise debating with Jerry, challenge its arguments, explore alternative perspectives and receive constructive feedback.
+
+These are planned expansions of the existing voice-debate experience.
+
+Our goal is to transform reading into active learning, reasoning and communication.
+
+---
+
+# 🤟 11. FUTURE VISION — SIGN LANGUAGE LEARNING
+
+Accessibility should extend beyond written and spoken language.
+
+One of Clariv's future goals is to introduce an interactive sign-language learning environment.
+
+We want to make sign-language education more accessible, engaging and approachable.
+
+### Planned learning experiences
+
+**Visual Sign Language Lessons**
+
+- Learn basic signs through visual demonstrations.
+- Explore everyday vocabulary.
+- Practise commonly used expressions.
+- Progress through structured lessons.
+
+**Interactive Gesture Practice**
+
+- Use the device camera to practise gestures.
+- Receive visual feedback on signing attempts.
+- Learn hand positions and movements.
+- Repeat lessons to improve consistency.
+
+**Sign Language Vocabulary**
+
+- Build a personal collection of learned signs.
+- Explore signs organised by topic.
+- Practise everyday communication.
+- Track learning progress.
+
+**Jerry as a Sign Language Learning Companion**
+
+We envision Jerry eventually helping users practise sign language through guided lessons, visual demonstrations and interactive activities.
+
+Clariv also includes an experimental camera-based sign-input experience, where users can capture a sequence of gestures and submit the frames for AI interpretation.
+
+This experimental functionality is an early exploration of visual communication, not a complete sign-language teaching system.
+
+Our long-term goal is to make sign-language learning a meaningful part of Clariv's accessibility ecosystem.
+
+---
+
+# 🎨 12. PERSONALISATION AND READING ENVIRONMENTS
+
+Clariv allows readers to create a comfortable visual environment.
+
+Available themes include:
+
+- Lakeside Calm
+- Sky & Clouds
+- Forest Reading
+- Blossom Garden
+- Library Nook
+- Night Reading
+- Plain
+
+Readers can also switch between light and dark reading environments.
+
+The goal is to make reading feel personal, calm and less visually overwhelming.
+
+---
+
+# ⚙️ 13. TECHNOLOGY STACK
+
+Clariv combines modern web technologies with Sarvam AI services.
+
+### Frontend
+
+- React 19
+- TypeScript
+- Vite
+- CSS
+
+### Backend
+
+- Node.js
+- Express.js
+- MongoDB
+
+### Sarvam AI integrations
+
+**Sarvam AI — Chat Completions (Sarvam-105B)**
+
+Used for:
+
+- Text explanation.
+- Text simplification.
+- Contextual vocabulary assistance.
+- Dictionary definitions.
+- AI reading companion responses.
+
+**Sarvam Mayura v1**
+
+Used for:
+
+- Multilingual text translation.
+- Paragraph translation.
+- Language-aware reading experiences.
+
+**Sarvam Bulbul v3**
+
+Used for:
+
+- Text-to-speech.
+- Sentence narration.
+- Audio-based reading assistance.
+
+### Other technologies
+
+- Browser Speech Recognition.
+- Browser Speech Synthesis.
+- MediaRecorder API.
+- MediaPipe-related vision dependencies.
+- Local Storage for browser-side persistence.
+- MongoDB for account-based data and selected synchronisation features.
+
+---
+
+# 🔐 14. PRIVACY AND DATA HANDLING
+
+Clariv is designed with a clear separation between local reading data and external AI services.
+
+- Reading preferences and progress are stored in browser local storage.
+- Imported reading documents remain in the browser.
+- Saved reading positions and bookmarks are stored locally.
+- API credentials are kept on the backend.
+- Sarvam API keys are never exposed through frontend environment variables.
+- Reading excerpts and questions are sent to Sarvam when a reader explicitly uses a live AI feature.
+- Account-based data and selected vocabulary synchronisation require a configured MongoDB connection.
+
+Clariv does not automatically upload an entire personal reading library to Sarvam.
+
+---
+
+# 🚀 15. RUNNING CLARIV LOCALLY
+
+### Requirements
+
+- Node.js 20 or newer.
+- npm.
+- A Sarvam API subscription key for live AI functionality.
+
+### Step 1 — Clone the repository
+
+```bash
+git clone https://github.com/GavinSequeira/CLARIV.git
+cd CLARIV
+```
+
+### Step 2 — Install dependencies
+
+```bash
+npm install
+```
+
+### Step 3 — Configure environment variables
+
+Create your environment file:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell:
 
 ```powershell
-npm.cmd install
 Copy-Item .env.example .env
-# Edit .env and add your Sarvam key to SARVAM_API_KEY
-npm.cmd run dev
 ```
 
-Open the Vite URL, normally `http://localhost:5173/`. The Express API listens on `http://localhost:3001`; Vite proxies `/api` requests to it. Stop the development servers with `Ctrl+C`.
-
-To build and run the production app:
-
-```powershell
-npm.cmd run build
-npm.cmd start
-```
-
-The production server serves `dist/` and the same API from port 3001. If you change `PORT`, also change the Vite proxy in `vite.config.ts` for development.
-
-## Sarvam setup and service boundary
-
-Create an API subscription key in the [Sarvam dashboard](https://dashboard.sarvam.ai/), then set it in the server-only `.env` file:
+Add your Sarvam API key to `.env`:
 
 ```env
-SARVAM_API_KEY=your_real_key_here
+SARVAM_API_KEY=your_sarvam_api_key
 PORT=3001
 ```
 
-Never commit `.env` or expose the key through a `VITE_` variable. `.env.example` contains placeholders only. The browser talks to Clariv’s Express routes; the backend attaches `api-subscription-key` and makes the provider request. `/api/status` reports only whether a key is present, not its value.
+Add MongoDB configuration if account functionality is required.
 
-Live model routes, verified against Sarvam’s current API reference:
+**Never commit your `.env` file or publish API keys.**
 
-| Clariv feature | Sarvam API | Notes |
-| --- | --- | --- |
-| Explain, simplify, vocabulary, companion | [`POST /v2/chat/completions`](https://docs.sarvam.ai/api-reference/chat/chat-completions-v2) · `sarvam-105b` | New V2 OpenAI-compatible chat API; short, passage-grounded replies. `reasoning_effort: "none"` reserves the bounded token budget for user-facing answers; empty or truncated responses are rejected. |
-| Translate | [`POST /translate`](https://docs.sarvam.ai/api-reference/text/translate-text) · `mayura:v1` | Mayura limit is 1,000 characters per request; Clariv chunks longer passages while preserving paragraph breaks, up to 20,000 characters per API call. Completed document paragraphs remain cached if a later request fails. |
-| Narrate | [`POST /text-to-speech`](https://docs.sarvam.ai/api-reference/text-to-speech/convert) · `bulbul:v3` | WAV response, 2,500-character limit per sentence, `pace` 0.5–2.0. Bulbul v3 is chosen for its documented `shubh` speaker across the supported TTS languages. WAV headers are checked server-side; the browser caches a bounded number of recent sentences and aborts pending requests when playback stops or the reader closes. |
+### Step 4 — Start the development server
 
-Sarvam requests only occur when a key is configured. Calls have a 45-second provider timeout and one bounded retry for rate limits or transient gateway/service errors; invalid provider responses are rejected rather than presented as successful. Without a key, the sample library, local preferences/progress, and clearly labelled device-voice narration still work; live text explanation, translation, companion answers, and Bulbul narration report that setup is needed instead of returning fabricated AI results. Provider errors, invalid keys, timeouts, and rate limits are surfaced as actionable messages.
+```bash
+npm run dev
+```
 
-Reading excerpts and companion questions are sent to Sarvam when you use a live AI action. Clariv itself does not upload or sync your library. Imported text and saved progress remain in this browser’s local storage.
+Open:
 
-## Architecture
+```text
+http://localhost:5173
+```
 
-- `src/` — React + TypeScript responsive reader, accessibility preferences, browser persistence, and a small client API layer.
-- `server/index.js` — Express routes, payload validation, live-configuration status, and production static serving.
-- `server/sarvam.js` — server-only Sarvam request/service layer for chat, translation, and speech.
-- `vite.config.ts` — local `/api` proxy to Express.
+### Step 5 — Build for production
 
-## Intentional MVP boundaries
+```bash
+npm run build
+```
 
-- Text import currently supports `.txt`; there is no PDF/EPUB parser. Account sync depends on a configured MongoDB database.
-- Progress and timer records remain local to this browser. The timer supports custom hours/minutes/seconds, count-up, countdown, pause/resume, and optional breaks.
-- Bulbul narration is sentence-aligned by requesting one sentence at a time; playback has a short synthesis pause between sentences rather than using audio word timestamps.
-- Voice questions (Saaras speech-to-text) and real-time streaming narration are not included in this focused MVP. Text questions and typed interaction are the reliable path today.
-- If you adjust the Sarvam model or language set, update the server allowlists and the UI together.
+### Step 6 — Start the production server
+
+```bash
+npm start
+```
+
+---
+
+# ☁️ 16. LIVE DEPLOYMENT
+
+Clariv is deployed using Render and connected to its GitHub repository.
+
+**GitHub Repository:**
+
+[https://github.com/GavinSequeira/CLARIV](https://github.com/GavinSequeira/CLARIV)
+
+**Live Website:**
+
+[https://clariv-c3fu.onrender.com/](https://clariv-c3fu.onrender.com/)
+
+The deployment uses:
+
+- GitHub for version control.
+- Render Web Services for hosting.
+- Automatic deployment from the main branch.
+- Server-side environment variables for API credentials.
+
+Every update pushed to the connected GitHub branch can trigger an automatic Render deployment.
+
+---
+
+# 🎯 17. OUR VISION
+
+We believe reading accessibility should not be treated as an optional feature.
+
+People learn differently. They process information differently. They have different reading speeds, language preferences, attention patterns and accessibility needs.
+
+Clariv aims to bring these needs together in one environment.
+
+Today, Clariv brings together dyslexia-friendly reading, multilingual AI, natural-sounding narration, interactive assistance, vocabulary development, reading analytics and voice-based interaction.
+
+Tomorrow, we envision expanding into structured debate education, critical-thinking challenges, public-speaking practice and interactive sign-language learning.
+
+We are building more than a reading application.
+
+**We are building an inclusive learning companion that helps people read, understand, communicate, think critically and grow at their own pace.**
+
+---
+
+# 💙 BUILT WITH SARVAM AI
+
+Clariv integrates Sarvam AI models to make multilingual reading, translation, narration and contextual understanding possible.
+
+Sarvam powers some of Clariv's most important experiences:
+
+- **Sarvam-105B** — intelligent reading assistance.
+- **Mayura v1** — multilingual translation.
+- **Bulbul v3** — text-to-speech narration.
+
+By bringing these technologies together, Clariv aims to make knowledge more accessible across different reading abilities and languages.
+
+---
+
+## PROJECT INFORMATION
+
+**Project:** Clariv
+
+**Hackathon Team:**
+- Gavin Sequeira
+- Riya Nayak
+- Manasvi Pawar
+
+**GitHub Repository:** https://github.com/GavinSequeira/CLARIV
+
+**Live Website:** https://clariv-c3fu.onrender.com/
+
+**Version:** Clariv V5
+
+**AI Partner:** Sarvam AI
+
+*Read in the way that works for you. Understand what you read. Build a habit that lasts.*
+
+---
+
+### Made with 💙 and a vision for more accessible learning.
+
