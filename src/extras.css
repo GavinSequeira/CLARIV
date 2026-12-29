@@ -1,4 +1,4 @@
-::highlight(word) { background: #ffd84d; color: #111; }
+::highlight(word) { background: #6fe3c4; color: #06251d; }
 .x-tools, .x-story { display: grid; gap: 10px; margin: 24px 0; padding: 18px; border: 1px solid var(--line); border-radius: 14px; }
 .x-story { max-width: 560px; } .x-story label { display: grid; gap: 4px; }
 .x-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .x-upload { margin: 12px 0; }
@@ -47,3 +47,9 @@
 .x-sign-actions button:nth-of-type(1) { border-color: #3a5945; background: #3a5945; color: #fff; }
 .x-sign-actions button:disabled { opacity: .5; }
 @media (max-width: 640px) { .x-sign { padding: 10px; } .x-sign-panel { gap: 10px; padding: 15px; } .x-sign-actions > span { flex-basis: 100%; } }
+article:has(.article-title){background:var(--surface,transparent)}
+article div:has(>p){background:#f6ecd4;color:#2b2118;font-family:Georgia,serif;line-height:1.9;padding:clamp(20px,5vw,56px);border-radius:3px 10px 10px 3px;box-shadow:inset 14px 0 18px -16px #0006,0 8px 24px #0002}
+article div:has(>p) p{color:inherit}
+.debate{padding:24px;max-width:780px;margin:auto}.debate header{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.debate header img{width:160px}
+.debate button,.debate select,.debate input{padding:8px 12px;border-radius:8px;border:1px solid var(--line);font:inherit}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.say{display:flex;gap:8px}.say input{flex:1;min-width:0}.debate meter{width:100%;height:24px}

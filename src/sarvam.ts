@@ -48,13 +48,13 @@ export async function getApiStatus() {
 
 export async function understand(text: string, action: 'explain' | 'simplify' | 'vocabulary' | 'summarize' | 'define', language: string) {
   const payload = await post<{ answer?: unknown }>('/api/ai/understand', { text, action, language });
-  if (typeof payload.answer !== 'string' || !payload.answer.trim()) throw new Error('Sarvam returned an empty answer. Please try again.');
+  if (typeof payload.answer !== 'string' || !payload.answer.trim()) throw new Error('The service returned an empty answer. Please try again.');
   return { answer: payload.answer.trim() };
 }
 
 export async function translate(text: string, targetLanguage: string, signal?: AbortSignal) {
   const payload = await post<{ translatedText?: unknown; sourceLanguageCode?: unknown; targetLanguageCode?: unknown }>('/api/ai/translate', { text, targetLanguage }, signal);
-  if (typeof payload.translatedText !== 'string' || !payload.translatedText.trim()) throw new Error('Sarvam returned an empty translation. Please try again.');
+  if (typeof payload.translatedText !== 'string' || !payload.translatedText.trim()) throw new Error('The service returned an empty translation. Please try again.');
   if (payload.targetLanguageCode !== targetLanguage) throw new Error('Clariv received a translation for a different language. Please retry.');
   return {
     translatedText: payload.translatedText.trim(),
@@ -65,18 +65,18 @@ export async function translate(text: string, targetLanguage: string, signal?: A
 
 export async function askCompanion(context: string, question: string, history: { role: 'user' | 'assistant'; content: string }[], language: string) {
   const payload = await post<{ answer?: unknown }>('/api/ai/companion', { context, question, history, language });
-  if (typeof payload.answer !== 'string' || !payload.answer.trim()) throw new Error('Sarvam returned an empty answer. Please try again.');
+  if (typeof payload.answer !== 'string' || !payload.answer.trim()) throw new Error('The service returned an empty answer. Please try again.');
   return { answer: payload.answer.trim() };
 }
 
 export async function narrate(text: string, language: string, pace: number, signal?: AbortSignal) {
   const payload = await post<{ audio?: unknown; mimeType?: unknown; languageCode?: unknown; speaker?: unknown }>('/api/ai/speech', { text, language, pace }, signal);
   if (typeof payload.audio !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(payload.audio) || payload.audio.length % 4 !== 0) {
-    throw new Error('Bulbul returned invalid audio data. Please try again.');
+    throw new Error('Narration returned invalid audio data. Please try again.');
   }
-  if (payload.mimeType !== 'audio/wav') throw new Error('Bulbul returned an unsupported audio format. Please try again.');
+  if (payload.mimeType !== 'audio/wav') throw new Error('Narration returned an unsupported audio format. Please try again.');
   if (payload.languageCode !== language || typeof payload.speaker !== 'string' || !payload.speaker) {
-    throw new Error('Bulbul audio language did not match the requested text language. Please retry.');
+    throw new Error('Narration audio language did not match the requested text language. Please retry.');
   }
   return { audio: payload.audio, mimeType: payload.mimeType, languageCode: payload.languageCode, speaker: payload.speaker };
 }

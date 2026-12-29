@@ -11,7 +11,7 @@ const file = (data, type) => new Blob([Buffer.from(String(data ?? ''), 'base64')
 
 async function sarvamFetch(path, init = {}) {
   const r = await fetch(`https://api.sarvam.ai${path}`, { ...init, headers: { 'api-subscription-key': requireKey() }, signal: AbortSignal.timeout(45000) });
-  if (!r.ok) { console.error(path, r.status, await r.text()); throw new SarvamError('Sarvam could not process that file.'); }
+  if (!r.ok) { console.error(path, r.status, await r.text()); throw new SarvamError('The service could not process that file.'); }
   return r.json();
 }
 
@@ -49,7 +49,8 @@ route('/sign', async ({ frames, language }) => {
 route('/debate', async ({ context, history = [], language }) => {
   const turns = history.slice(-11).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: cut(m.content, 700) }));
   while (turns[0]?.role === 'assistant') turns.shift();
-  return { answer: await complete([{ role: 'system', content: `This is debate practice. Speak as a simulation of the author of the text below, in ${name(language)}. Defend the text's ideas politely, admit when the text does not say something, and end with one short challenge question. Under 90 words.\n\nTEXT:\n${cut(context)}` }, ...turns], 500).catch(() => complete([{ role: 'system', content: `Speak as the author of this text, in ${name(language)}, under 90 words.\n${cut(context)}` }, ...turns], 500, 'gemma4')) };
+  const system = `This is a spoken debate. You are a simulation of the author of the text below, and the user's opponent. Speak in ${name(language)}. Take a firm side and hold it: state your opinion with conviction and rebut the user's latest point head-on with a reason or example. Do not hedge, praise or agree just to be polite; concede only a clear factual error, and never invent what the text says. End with one sharp, specific question that challenges their argument. Never ask open or gentle questions such as "What do you think?" or "What are your thoughts on this?". Under 80 words.\n\nTEXT:\n${cut(context)}`;
+  return { answer: await complete([{ role: 'system', content: system }, ...turns], 500).catch(() => complete([{ role: 'system', content: system }, ...turns], 500, 'gemma4')) };
 });
 
 route('/score', async ({ history = [], language }) => {
@@ -121,4 +122,13 @@ route('/clone', async ({ text, language, sample, type, consent }) => {
   form.append('output_audio_codec', 'wav');
   const result = await sarvamFetch('/voices/clone', { method: 'POST', body: form });
   return { audio: result.audio_b64 ?? result.audio };
+});
+
+route('/jerry-debate', async ({ mode, topic, history = [], language }) => {
+  const name = languages.find((l) => l.code === language)?.label ?? 'English';
+  const h = history.slice(-12).map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 1200) }));
+  if (mode !== 'score') return { answer: await complete([{ role: 'system', content: `You are Jerry, a firm, fair debater. Topic: ${String(topic).slice(0, 200)}. Take a moderate, pragmatic side that challenges the user (e.g. cutting trees harms, yet people need homes and roads). Keep that side. Say which points you accept and which you reject, using "I feel". End with "What do you feel?". Never mention being an AI. Under 90 words. Reply only in ${name}.` }, ...h], 700) };
+  const raw = await complete([{ role: 'system', content: `Judge only the USER's debating. Return only JSON {"score":0-100,"good":"","flaws":"","improve":""}; each text one detailed paragraph in ${name}, citing their arguments. Score on logic, evidence, rebuttal, clarity.` }, { role: 'user', content: JSON.stringify({ topic, debate: h }) }], 2000);
+  const j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  return { score: Math.max(0, Math.min(100, Number(j.score) || 0)), good: j.good, flaws: j.flaws, improve: j.improve };
 });

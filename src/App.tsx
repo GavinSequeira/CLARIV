@@ -1,3 +1,4 @@
+import Debate from './Debate';
 import type React from 'react';
 import { Children, cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { samples, translationLanguages, type ReadingArticle } from './data';
@@ -9,7 +10,7 @@ type Theme = 'paper' | 'white' | 'night';
 type FontFamily = 'serif' | 'sans' | 'dyslexia';
 type TranslationMode = 'original' | 'translated' | 'parallel';
 type DestinationPanel = 'library' | 'explore' | null;
-type AppView = 'home' | 'library' | 'reader' | 'explore' | 'progress' | 'story' | 'sign';
+type AppView = 'home' | 'library' | 'reader' | 'explore' | 'progress' | 'story' | 'sign' | 'debate';
 type TranslationEntry = { targetLanguage: string; paragraphs: (string | null)[]; status?: 'partial' | 'complete' };
 type PassageTranslation = { original: string; originalLanguage: string; originalLanguageCode: string; translatedText: string; targetLanguage: string; targetLanguageCode: string; sourceLanguageCode: string; status: 'complete' };
 type SpeechScope = 'reading' | 'word' | 'assistance' | 'translation';
@@ -159,7 +160,7 @@ function todayKey(date = new Date()) {
 
 
 import Jerry, { JerryArt, envs } from './Jerry';
-import { SignStory, PageTools, PhotoUpload, StoryPage, WeekTime, breakWords, streakDays, useSiteTime } from './extras';
+import { QrShare, SignStory, PageTools, PhotoUpload, StoryPage, WeekTime, breakWords, streakDays, useSiteTime } from './extras';
 import { Account, loadChapter, paginate, track } from './account';
 
 type CatalogBook = { _id: string; title: string; author: string; category: string; year?: string; minutes?: number; section_count?: number };
@@ -223,7 +224,7 @@ export default function App() {
   const [activeArticleId, setActiveArticleId] = useState(stored.activeArticleId);
   const [view, setView] = useState<AppView>(() => {
     const destination = window.location.hash.slice(1);
-    return ['home', 'library', 'reader', 'explore', 'progress', 'story', 'sign'].includes(destination) ? destination as AppView : 'home';
+    return ['home', 'library', 'reader', 'explore', 'progress', 'story', 'sign', 'debate'].includes(destination) ? destination as AppView : 'home';
   });
   const [currentParagraph, setCurrentParagraph] = useState(stored.progress[stored.activeArticleId]?.paragraph ?? 0);
   const [sessionSeconds, setSessionSeconds] = useState(0);
@@ -317,7 +318,7 @@ export default function App() {
   }, [libraryItems]);
   const filteredArticles = useMemo(() => {
     const query = librarySearch.trim().toLocaleLowerCase();
-    return libraryItems.filter((item) => item.category === selectedGenre && (!query || `${item.title} ${item.author} ${item.category} ${item.date ?? ''}`.toLocaleLowerCase().includes(query)));
+    return libraryItems.filter((item) => (query || item.category === selectedGenre) && (!query || `${item.title} ${item.author} ${item.category} ${item.date ?? ''}`.toLocaleLowerCase().includes(query)));
   }, [libraryItems, librarySearch, selectedGenre]);
   const article = articles.find((item) => item.id === activeArticleId) ?? samples[0];
   const paragraphs = article.paragraphs.length ? article.paragraphs : ['This reading has no text yet.'];
@@ -373,7 +374,7 @@ export default function App() {
       const destination = window.location.hash.slice(1);
       setMobileNavOpen(false);
       setSettingsOpen(false);
-      setView(['home', 'library', 'reader', 'explore', 'progress', 'story', 'sign'].includes(destination) ? destination as AppView : 'home');
+      setView(['home', 'library', 'reader', 'explore', 'progress', 'story', 'sign', 'debate'].includes(destination) ? destination as AppView : 'home');
     };
     window.addEventListener('popstate', syncDestination);
     return () => window.removeEventListener('popstate', syncDestination);
@@ -589,8 +590,36 @@ export default function App() {
     setView(previousView.current === 'progress' ? 'home' : previousView.current);
   }
 
-  const [env, setEnv] = useState(() => { try { return localStorage.getItem('clariv.env') ?? 'library-nook'; } catch { return 'library-nook'; } });
-  useEffect(() => { try { localStorage.setItem('clariv.env', env); } catch { /* storage blocked */ } }, [env]);
+  const [env, setEnv] = useState(() => { try { return localStorage.getItem('clariv.env2') ?? 'lakeside-calm'; } catch { return 'lakeside-calm'; } });
+  useEffect(() => { try { localStorage.setItem('clariv.env2', env); } catch { /* storage blocked */ } }, [env]);
+  const shownEnv = stored.theme === 'night' ? 'night-reading' : env;
+
+  const [voicePlan, setVoicePlan] = useState<{ item?: LibraryItem; lang?: string; listen?: boolean; asked?: boolean } | null>(null);
+  const modeRef = useRef(translationMode); modeRef.current = translationMode;
+  function voiceRead(item: LibraryItem | null, options: { lang?: string; listen?: boolean }) {
+    setVoicePlan(null);
+    if (!item) { setView('reader'); setVoicePlan(options); return; }
+    navigateTo('library'); setSelectedGenre(item.category); setLibrarySearch(item.title);
+    window.setTimeout(() => { setLibrarySearch(''); openLibraryItem(item); setVoicePlan({ item, ...options }); }, 800);
+  }
+  useEffect(() => {
+    if (!voicePlan || view !== 'reader') return;
+    const { item, lang, listen, asked } = voicePlan;
+    if (item && !(item.articleId ? activeArticleId === item.articleId : activeArticleId.startsWith(`db~${item.bookId}~`))) return;
+    const timer = window.setTimeout(() => {
+      if (lang && lang !== article.language) {
+        if (targetLanguage !== lang) { setTargetLanguage(lang); return; }
+        if (!translationEntry?.paragraphs[currentParagraph]) {
+          if (!asked) { setVoicePlan(apiStatus?.configured ? { ...voicePlan, asked: true } : null); void runTranslation('document'); }
+          return;
+        }
+        if (translationMode !== 'translated') { changeTranslationMode('translated'); return; }
+      }
+      if (listen && !isPlaying) toggleNarration();
+      setVoicePlan(null);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  });
 
   function navigateTo(destination: Exclude<AppView, 'progress'>) {
     setDestinationPanel(null);
@@ -702,7 +731,7 @@ export default function App() {
     setCompanionOpen(true);
     if (!apiStatus?.configured) {
       setThinking(false);
-      setInsightError(apiStatusError || 'Sample mode · Connect a Sarvam API key in .env to use live explanations. The sample passage stays available.');
+      setInsightError(apiStatusError || 'Sample mode · Connect an API key in .env to use live explanations. The sample passage stays available.');
       return;
     }
     aiActionInFlight.current = true;
@@ -711,7 +740,7 @@ export default function App() {
       const result = await understand(requestText, action, stored.companionLanguage);
       if (requestId === aiActionRequestId.current) setInsight({ action, source: action === 'vocabulary' || action === 'define' ? selectedTerm || source : source, context: action === 'vocabulary' || action === 'define' ? readingContext : source, answer: result.answer });
     } catch (error) {
-      if (requestId === aiActionRequestId.current) setInsightError(error instanceof Error ? error.message : 'Clariv could not reach Sarvam.');
+      if (requestId === aiActionRequestId.current) setInsightError(error instanceof Error ? error.message : 'Clariv could not reach the language service.');
     } finally {
       if (requestId === aiActionRequestId.current) {
         aiActionInFlight.current = false;
@@ -730,7 +759,7 @@ export default function App() {
     setCompanionOpen(true);
     if (!apiStatus?.configured) {
       setThinking(false);
-      setInsightError(apiStatusError || 'Sample mode · Connect a Sarvam API key in .env to request an example.');
+      setInsightError(apiStatusError || 'Sample mode · Connect an API key in .env to request an example.');
       return;
     }
     aiActionInFlight.current = true;
@@ -740,7 +769,7 @@ export default function App() {
       const result = await askCompanion(`${article.title}\n\nSelected passage:\n${source}\n\nNearby reading context:\n${nearby}`, 'Give one short, concrete example that makes the selected passage easier to understand. Stay grounded in the passage, avoid adding unsupported facts, and use simple language.', [], stored.companionLanguage);
       if (requestId === aiActionRequestId.current) setInsight({ action: 'example', source, context: source, answer: result.answer });
     } catch (error) {
-      if (requestId === aiActionRequestId.current) setInsightError(error instanceof Error ? error.message : 'Clariv could not reach Sarvam.');
+      if (requestId === aiActionRequestId.current) setInsightError(error instanceof Error ? error.message : 'Clariv could not reach the language service.');
     } finally {
       if (requestId === aiActionRequestId.current) {
         aiActionInFlight.current = false;
@@ -755,7 +784,7 @@ export default function App() {
     setTranslationResult(null);
     if (speechScope === 'translation') stopNarration();
     if (!apiStatus?.configured) {
-      setTranslationError(apiStatusError || 'Sample mode · Add a Sarvam API key to enable Mayura translation. Your original passage remains unchanged.');
+      setTranslationError(apiStatusError || 'Sample mode · Add an API key to enable translation. Your original passage remains unchanged.');
       setTranslationToolsOpen(true);
       return;
     }
@@ -832,7 +861,7 @@ export default function App() {
       }
       if (requestId === translationRequestId.current) {
         setStored((previous) => ({ ...previous, translations: { ...previous.translations, [key]: { targetLanguage: targetCode, paragraphs: [...output], status: 'complete' } } }));
-        changeTranslationMode('translated');
+        if (modeRef.current !== 'translated') changeTranslationMode('translated');
       }
     } catch (error) {
       if (requestId === translationRequestId.current && !controller.signal.aborted) {
@@ -891,7 +920,7 @@ export default function App() {
     const previousChat = chat;
     setChat((messages) => [...messages, { role: 'user', content: prompt }]);
     if (!apiStatus?.configured) {
-      setChatError(apiStatusError || 'Sample mode · Add a Sarvam API key in .env to ask the live reading companion.');
+      setChatError(apiStatusError || 'Sample mode · Add an API key in .env to ask the live reading companion.');
       chatInFlight.current = false;
       return;
     }
@@ -903,7 +932,7 @@ export default function App() {
       const result = await askCompanion(context, prompt, previousChat, stored.companionLanguage);
       if (requestId === chatRequestId.current) setChat((messages) => [...messages, { role: 'assistant', content: result.answer }]);
     } catch (error) {
-      if (requestId === chatRequestId.current) setChatError(error instanceof Error ? error.message : 'Clariv could not reach Sarvam.');
+      if (requestId === chatRequestId.current) setChatError(error instanceof Error ? error.message : 'Clariv could not reach the language service.');
     } finally {
       if (requestId === chatRequestId.current) {
         chatInFlight.current = false;
@@ -997,7 +1026,7 @@ export default function App() {
       if (requestId !== speechRequestId.current || controller.signal.aborted) return;
       setIsPlaying(false);
       shouldContinueSpeech.current = false;
-      setSpeechError(error instanceof Error ? error.message : 'Bulbul narration failed.');
+      setSpeechError(error instanceof Error ? error.message : 'Narration failed.');
     } finally {
       if (requestId === speechRequestId.current) {
         if (speechController.current === controller) speechController.current = null;
@@ -1036,7 +1065,7 @@ export default function App() {
       setSpeechMode(null);
       setSpeechScope(null);
       setIsPlaying(false);
-      setSpeechError(`This device has no ${narrationLanguageCode} voice. Connect Sarvam or choose a device with a compatible voice.`);
+      setSpeechError(`This device has no ${narrationLanguageCode} voice. Connect live narration or choose a device with a compatible voice.`);
       return;
     }
     const utterance = new SpeechSynthesisUtterance(sentence.text);
@@ -1098,7 +1127,7 @@ export default function App() {
       setIsPlaying(false);
       setSpeechMode(null);
       setSpeechScope(null);
-      setSpeechError(error instanceof Error ? error.message : 'Bulbul could not narrate this passage.');
+      setSpeechError(error instanceof Error ? error.message : 'Clariv could not narrate this passage.');
     } finally {
       if (requestId === speechRequestId.current) {
         if (speechController.current === controller) speechController.current = null;
@@ -1145,7 +1174,7 @@ export default function App() {
       setSpeechMode(null);
       setSpeechScope(null);
       setIsPlaying(false);
-      setSpeechError(`This device has no ${job.language} voice. Connect Sarvam or choose a device with a compatible voice.`);
+      setSpeechError(`This device has no ${job.language} voice. Connect live narration or choose a device with a compatible voice.`);
       return;
     }
     const utterance = new SpeechSynthesisUtterance(job.segments[job.index]);
@@ -1540,7 +1569,7 @@ export default function App() {
   const readerFontFamily = stored.fontFamily === 'serif' ? 'Georgia, "Times New Roman", serif' : stored.fontFamily === 'sans' ? 'Arial, sans-serif' : 'OpenDyslexic, "Comic Sans MS", Verdana, sans-serif';
 
   return dyslexicWords((
-    <div ref={appRoot} data-env={env || undefined} style={env ? { '--env': `url(/themes/${env}.jpg)` } as React.CSSProperties : undefined} className={`clariv-app min-h-screen theme-${stored.theme} ${stored.highContrast ? 'contrast-high' : ''} ${stored.dyslexicMode ? 'dyslexic-page' : ''} ${fullscreen ? 'reader-fullscreen' : ''}`}>
+    <div ref={appRoot} data-env={shownEnv || undefined} style={shownEnv ? { '--env': `url(/themes/${shownEnv}.webp)` } as React.CSSProperties : undefined} className={`clariv-app min-h-screen theme-${stored.theme} ${stored.highContrast ? 'contrast-high' : ''} ${stored.dyslexicMode ? 'dyslexic-page' : ''} ${fullscreen ? 'reader-fullscreen' : ''}`}>
       <aside className={`app-sidebar ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Clariv navigation">
         <a className="brand sidebar-brand" href="#home" aria-label="Clariv home" onClick={(event) => { event.preventDefault(); navigateTo('home'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}><img className="x-logo" id="brand-logo" src="/logo.png" alt="Clariv" /></a>
         <div className="sidebar-caption">YOUR READING SPACE</div>
@@ -1550,12 +1579,12 @@ export default function App() {
           <button type="button" className={`sidebar-link ${view === 'reader' ? 'active' : ''}`} aria-current={view === 'reader' ? 'page' : undefined} onClick={() => navigateTo('reader')}><Icon name="bookOpen" size={18} /><span>Reader</span></button>
           <button type="button" className={`sidebar-link ${view === 'story' ? 'active' : ''}`} onClick={() => navigateTo('story')}><Icon name="chat" size={18} /><span>Create story</span></button>
           <button type="button" className={`sidebar-link ${view === 'sign' ? 'active' : ''}`} onClick={() => navigateTo('sign')}><span aria-hidden>🤟</span><span>Sign story</span></button>
+          <button type="button" className={`sidebar-link ${view === 'debate' ? 'active' : ''}`} onClick={() => navigateTo('debate')}><Icon name="chat" size={18} /><span>Debate with Jerry</span></button>
           <button type="button" className={`sidebar-link ${view === 'explore' ? 'active' : ''}`} aria-current={view === 'explore' ? 'page' : undefined} onClick={() => navigateTo('explore')}><Icon name="globe" size={18} /><span>Explore</span></button>
           <button type="button" className={`sidebar-link ${view === 'progress' ? 'active' : ''}`} aria-current={view === 'progress' ? 'page' : undefined} onClick={openProgress}><Icon name="clock" size={18} /><span>Progress</span></button>
         </nav>
         <div className="sidebar-bottom-block">
           <button type="button" className={`sidebar-link sidebar-settings-link ${settingsOpen ? 'active' : ''}`} aria-expanded={settingsOpen} onClick={() => settingsOpen ? setSettingsOpen(false) : openSettings()}><Icon name="settings" size={18} /><span>Settings</span></button>
-          <div className={`sidebar-connection ${apiStatus?.configured ? 'is-live' : ''}`} title={apiStatus?.configured ? 'Sarvam key is set on the server' : 'Sample reading is ready; live AI needs a Sarvam key'}><span className="connection-dot" /><span>{apiStatus ? (apiStatus.configured ? 'AI connected' : 'Sample mode') : 'Checking AI'}</span></div>
         </div>
       </aside>
       {mobileNavOpen && <button type="button" className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileNavOpen(false)} />}
@@ -1617,7 +1646,7 @@ export default function App() {
           <label className="library-search"><span>Search your library</span><input type="search" value={librarySearch} onChange={(event) => setLibrarySearch(event.target.value)} placeholder="Title, author, or text" /></label>
           <label className="library-genre-select"><span>Choose your book · genre</span><select value={selectedGenre} onChange={(event) => setSelectedGenre(event.target.value)} aria-label="Choose a book genre">{genreOptions.map((genre) => <option key={genre} value={genre}>{genre}</option>)}</select></label>
           {catalogError && <p className="library-feedback" role="status">{catalogError} Imported readings and samples remain available below in their genres.</p>}
-          <div className="destination-section-heading"><h2>{selectedGenre}</h2><span>{filteredArticles.length}</span></div>
+          <div className="destination-section-heading"><h2>{librarySearch.trim() ? 'Search results' : selectedGenre}</h2><span>{filteredArticles.length}</span></div>
           <div className="library-books-grid">{filteredArticles.length ? filteredArticles.map((item, index) => {
             const position = progressForLibraryItem(item);
             const itemProgress = position ? 18 : 0;
@@ -1631,7 +1660,7 @@ export default function App() {
         </main> : view === 'explore' ? <main className="destination-page explore-destination">
           <div className="destination-page-heading"><span className="home-eyebrow">A PLACE TO BEGIN</span><h1>Explore</h1><p>Original short readings, ready to open at your own pace.</p></div>
           <div className="home-reading-grid">{samples.map((item, index) => <button type="button" key={item.id} className={`home-reading-card home-reading-card-${index + 1}`} onClick={() => openArticle(item.id)}><span>{item.category} · {item.minutes} min</span><strong>{item.title}</strong><p>{item.paragraphs[0]}</p><span className="home-card-open">Open reading <Icon name="arrow" size={14} /></span></button>)}</div>
-        </main> : view === 'sign' ? <SignStory onSave={saveArticle} /> : view === 'story' ? <StoryPage onSave={saveArticle} /> : view === 'progress' ? <ProgressPanel
+        </main> : view === 'debate' ? <Debate /> : view === 'sign' ? <SignStory onSave={saveArticle} /> : view === 'story' ? <StoryPage onSave={saveArticle} /> : view === 'progress' ? <ProgressPanel
           open={true}
           onClose={closeProgress}
           daySeconds={stored.daySeconds}
@@ -1718,12 +1747,12 @@ export default function App() {
             {speechScope !== null && speechScope !== 'reading' && <div className="reader-oneoff-controls" role="status"><span>{speechScope === 'word' ? 'Pronouncing selected text' : speechScope === 'translation' ? `Narrating the ${oneOffSpeechState?.language ?? targetLanguage} translation` : 'Reading the assistance aloud'}</span><button type="button" onClick={stopNarration}>Stop listening</button></div>}
             <div className="narration-note" aria-live="polite">
               {speechError ? <span className="inline-error">{speechError} {apiStatus?.configured && <button type="button" onClick={useDeviceVoiceFallback}>Use device voice instead</button>}</span>
-                : speechScope === 'word' ? <span><Icon name="volume" size={13} /> {speechMode === 'sarvam' ? 'Sarvam pronunciation audio' : 'Browser voice pronunciation'}</span>
-                  : speechScope === 'assistance' ? <span><Icon name="volume" size={13} /> {speechMode === 'sarvam' ? 'Sarvam explanation audio' : 'Browser voice explanation'}</span>
+                : speechScope === 'word' ? <span><Icon name="volume" size={13} /> {speechMode === 'sarvam' ? 'Natural pronunciation audio' : 'Browser voice pronunciation'}</span>
+                  : speechScope === 'assistance' ? <span><Icon name="volume" size={13} /> {speechMode === 'sarvam' ? 'Natural explanation audio' : 'Browser voice explanation'}</span>
                     : speechMode === 'device' ? <span><Icon name="volume" size={13} /> Device voice demo · Browser narration</span>
-                      : speechMode === 'sarvam' ? <span><Icon name="volume" size={13} /> Sarvam Bulbul · Sentence-following narration</span>
-                    : !apiStatus?.configured ? <span><Icon name="volume" size={13} /> Device voice demo · Bulbul available with a Sarvam key</span>
-                      : <span><Icon name="volume" size={13} /> Bulbul narration · highlights each sentence as it plays</span>}
+                      : speechMode === 'sarvam' ? <span><Icon name="volume" size={13} /> Sentence-following narration</span>
+                    : !apiStatus?.configured ? <span><Icon name="volume" size={13} /> Device voice demo · Natural voice available with an API key</span>
+                      : <span><Icon name="volume" size={13} /> Natural narration · highlights each sentence as it plays</span>}
             </div>
 
             <section className={`reading-actions ${selectionText ? 'has-selection' : ''}`} aria-label="Reading actions">
@@ -1775,7 +1804,7 @@ export default function App() {
                   </>;
                 })()}
               </div>
-              <small>Mayura · Original text remains unchanged · detected {translationLanguages.find((language) => language.code === translationResult.sourceLanguageCode)?.label ?? translationResult.sourceLanguageCode}</small>
+              <small>Original text remains unchanged · detected {translationLanguages.find((language) => language.code === translationResult.sourceLanguageCode)?.label ?? translationResult.sourceLanguageCode}</small>
             </section>}
 
             <article
@@ -1830,7 +1859,7 @@ export default function App() {
             <div className="companion-panel-header"><div><span className="companion-eyebrow"><span className="companion-spark">✳</span> WITH THIS READING</span><h2>A thought partner<br />for this page.</h2></div><div className="companion-header-actions"><button type="button" className={`companion-dyslexic-toggle ${stored.dyslexicMode ? 'selected' : ''}`} aria-pressed={stored.dyslexicMode} onClick={() => updateReadingPreference('dyslexicMode', !stored.dyslexicMode)}>Dyslexia {stored.dyslexicMode ? 'on' : 'off'}</button><button type="button" className="icon-button" onClick={() => setCompanionOpen(false)} aria-label="Close companion"><Icon name="close" /></button></div></div>
             <p className="companion-intro">Ask a question, explore a phrase, or take a moment to reflect.</p>
             <label className="companion-language">Reply in<select value={stored.companionLanguage} onChange={(event) => setStored((previous) => ({ ...previous, companionLanguage: event.target.value }))} aria-label="Companion response language">{translationLanguages.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}</select></label>
-            {insight && <section className="insight-card"><div className="insight-top"><span><Icon name="spark" size={14} />{insight.action === 'define' ? 'Dictionary definition' : insight.action === 'vocabulary' ? 'In this context' : insight.action === 'simplify' ? 'A simpler version' : insight.action === 'summarize' ? 'Section summary' : insight.action === 'example' ? 'A simple example' : 'A little clarity'}</span><button type="button" aria-label="Dismiss explanation" onClick={() => setInsight(null)}><Icon name="close" size={14} /></button></div><p className="insight-source"><strong>{insight.action === 'define' ? 'Word or phrase' : 'Original passage'}</strong><br />“{insight.source}”</p><p className="insight-answer">{insight.answer}</p>{['vocabulary', 'define'].includes(insight.action) && <div className="vocabulary-actions"><button type="button" className="save-vocabulary-button" onClick={saveVocabulary} disabled={!vocabularySelection || isVocabularySaved}>{isVocabularySaved ? 'Saved to your vocabulary' : vocabularySelection ? 'Save to vocabulary' : 'Select a word or phrase to save'}</button>{vocabularySelection && <button type="button" className="word-audio-button" onClick={() => speechScope === 'word' && isPlaying ? toggleNarration() : speakOneOff(vocabularySelection, 'word')} aria-label={`Hear pronunciation of ${vocabularySelection}`}>{speechScope === 'word' && isPlaying ? 'Pause word audio' : 'Hear selected word'}</button>}</div>}{!['vocabulary', 'define'].includes(insight.action) && <button type="button" className="insight-audio-button" onClick={() => speechScope === 'assistance' && isPlaying ? toggleNarration() : speakOneOff(insight.answer, 'assistance')}>{speechScope === 'assistance' && isPlaying ? 'Pause explanation' : 'Listen to this explanation'}</button>}<span className="live-answer-label">Sarvam · 105B</span></section>}
+            {insight && <section className="insight-card"><div className="insight-top"><span><Icon name="spark" size={14} />{insight.action === 'define' ? 'Dictionary definition' : insight.action === 'vocabulary' ? 'In this context' : insight.action === 'simplify' ? 'A simpler version' : insight.action === 'summarize' ? 'Section summary' : insight.action === 'example' ? 'A simple example' : 'A little clarity'}</span><button type="button" aria-label="Dismiss explanation" onClick={() => setInsight(null)}><Icon name="close" size={14} /></button></div><p className="insight-source"><strong>{insight.action === 'define' ? 'Word or phrase' : 'Original passage'}</strong><br />“{insight.source}”</p><p className="insight-answer">{insight.answer}</p>{['vocabulary', 'define'].includes(insight.action) && <div className="vocabulary-actions"><button type="button" className="save-vocabulary-button" onClick={saveVocabulary} disabled={!vocabularySelection || isVocabularySaved}>{isVocabularySaved ? 'Saved to your vocabulary' : vocabularySelection ? 'Save to vocabulary' : 'Select a word or phrase to save'}</button>{vocabularySelection && <button type="button" className="word-audio-button" onClick={() => speechScope === 'word' && isPlaying ? toggleNarration() : speakOneOff(vocabularySelection, 'word')} aria-label={`Hear pronunciation of ${vocabularySelection}`}>{speechScope === 'word' && isPlaying ? 'Pause word audio' : 'Hear selected word'}</button>}</div>}{!['vocabulary', 'define'].includes(insight.action) && <button type="button" className="insight-audio-button" onClick={() => speechScope === 'assistance' && isPlaying ? toggleNarration() : speakOneOff(insight.answer, 'assistance')}>{speechScope === 'assistance' && isPlaying ? 'Pause explanation' : 'Listen to this explanation'}</button>}<span className="live-answer-label">AI answer</span></section>}
             {thinking && <div className="thinking-row" role="status"><span className="thinking-pulse" /><span>Clariv is with you…</span></div>}
             {insightError && <div className="assistant-error" role="status"><Icon name="spark" size={15} /><p>{insightError}</p><button type="button" aria-label="Dismiss message" onClick={() => setInsightError('')}><Icon name="close" size={13} /></button></div>}
             {chatError && <div className="assistant-error" role="alert"><Icon name="chat" size={15} /><p>{chatError}</p><button type="button" aria-label="Dismiss message" onClick={() => setChatError('')}><Icon name="close" size={13} /></button></div>}
@@ -1872,7 +1901,7 @@ export default function App() {
             <label className="settings-select-row">Font family<select value={stored.fontFamily} onChange={(event) => updateReadingPreference('fontFamily', event.target.value as FontFamily)}><option value="sans">Clean sans</option><option value="serif">Book serif</option><option value="dyslexia">OpenDyslexic (if installed)</option></select></label>
             <div className="settings-bottom"><span>Page tone</span><div className="theme-choices">{(['paper', 'white', 'night'] as Theme[]).map((theme) => <button key={theme} type="button" className={`tone-choice tone-${theme} ${stored.theme === theme ? 'selected' : ''}`} onClick={() => updateReadingPreference('theme', theme)} aria-label={`${theme === 'paper' ? 'Warm' : theme === 'white' ? 'White' : 'Dark'} page tone`} aria-pressed={stored.theme === theme}>{stored.theme === theme && <Icon name="check" size={12} />}</button>)}</div></div>
             <label className="settings-check-row"><input type="checkbox" checked={stored.highContrast} onChange={(event) => updateReadingPreference('highContrast', event.target.checked)} />Higher text contrast</label>
-            <div><span>Environment</span><div className="env-grid">{envs.map(([id, name]) => <button key={id} type="button" aria-pressed={env === id} onClick={() => setEnv(id)}><i style={id ? { backgroundImage: `url(/themes/${id}.jpg)` } : undefined} />{name}</button>)}</div></div>
+            <div><span>Environment</span><div className="env-grid">{envs.map(([id, name]) => <button key={id} type="button" aria-pressed={env === id} onClick={() => setEnv(id)}><i style={id ? { backgroundImage: `url(/themes/${id}.webp)` } : undefined} />{name}</button>)}</div>{stored.theme === 'night' && <small>Night page tone always shows Night Reading.</small>}</div>
           </div>
           <details className="advanced-reader-settings"><summary>More reading adjustments</summary><div>
             <label className="range-label"><span>Line spacing</span><span>{stored.lineHeight.toFixed(2)}×</span><input type="range" min="1.4" max="2.4" step="0.05" value={stored.lineHeight} onChange={(event) => updateReadingPreference('lineHeight', Number(event.target.value))} /></label>
@@ -1884,8 +1913,9 @@ export default function App() {
             <label className="settings-select-row">Language of imported text<select value={stored.narrationLanguage} onChange={(event) => updateReadingPreference('narrationLanguage', event.target.value)}>{translationLanguages.map((language) => <option key={language.code} value={language.code}>{language.label}</option>)}</select></label>
             {stored.focusMode === 'line' && <label className="range-label"><span>Ruler height</span><span>{stored.rulerHeightLines} lines</span><input type="range" min="1" max="6" step="1" value={stored.rulerHeightLines} onChange={(event) => updateReadingPreference('rulerHeightLines', Number(event.target.value))} /></label>}
           </div></details>
-          <details className="reader-quick-guide"><summary>Optional first-time guide</summary><p>Try one adjustment at a time. The ruler follows your focused sentence; sentence controls let you move forward or back. Listen uses Bulbul when connected, otherwise this browser’s voice.</p></details>
+          <details className="reader-quick-guide"><summary>Optional first-time guide</summary><p>Try one adjustment at a time. The ruler follows your focused sentence; sentence controls let you move forward or back. Listen uses a natural voice when connected, otherwise this browser’s voice.</p></details>
           <p className="settings-persist-note"><Icon name="check" size={13} />Preferences save on this device. No font or reading mode is right for everyone.</p>
+          <QrShare />
         </section>
       </>}
 
@@ -1893,7 +1923,8 @@ export default function App() {
       {companionOpen && <button type="button" className="companion-scrim" aria-label="Close companion" onClick={() => setCompanionOpen(false)} />}
       <Jerry view={view} actions={{
         go: (to) => to === 'progress' ? openProgress() : to === 'settings' ? openSettings() : to === 'companion' ? openCompanion() : navigateTo(to as Exclude<AppView, 'progress'>),
-        listen: () => { if (!isPlaying) toggleNarration(); }, stop: stopNarration, setEnv }} />
+        stop: stopNarration, setEnv, setNight: (on) => updateReadingPreference('theme', on ? 'night' : 'paper'), books: libraryItems, read: voiceRead,
+        search: (query, genre) => { navigateTo('library'); if (genre) setSelectedGenre(genre); setLibrarySearch(query); } }} />
       <audio
         ref={audioElement}
         className="sr-only"
@@ -1921,7 +1952,7 @@ export default function App() {
           setIsGeneratingSpeech(false);
           setSpeechMode(null);
           setSpeechScope(null);
-          setSpeechError('Bulbul audio could not be played. Try device narration instead.');
+          setSpeechError('Narration audio could not be played. Try device narration instead.');
         }}
       />
       <div className="sr-only" aria-live="polite">{isPlaying && activeSentence >= 0 ? `Reading sentence ${activeSentence + 1} of ${narrationSentences.length} in ${narrationLanguageName}` : ''}</div>

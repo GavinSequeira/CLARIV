@@ -1,4 +1,4 @@
-import { JerryArt, storyOrder } from './Jerry';
+import { DebateJerry, JerryArt, storyOrder } from './Jerry';
 import { useEffect, useRef, useState } from 'react';
 import { askCompanion, narrate } from './sarvam';
 import { translationLanguages, type ReadingArticle } from './data';
@@ -162,7 +162,7 @@ export function PageTools({ slot, title }: { slot: HTMLElement | null; title: st
       media.start();
     } catch { setError('Allow microphone access to talk.'); setLive(''); }
   };
-  const startVoice = () => { setError(''); stop(); player.current?.pause(); session.current += 1; void listen(session.current); };
+  const startVoice = () => { window.dispatchEvent(new Event('jerry:off')); setError(''); stop(); player.current?.pause(); session.current += 1; void listen(session.current); };
 
   const closeSign = () => {
     signStream.current?.getTracks().forEach((track) => track.stop());
@@ -245,7 +245,7 @@ export function PageTools({ slot, title }: { slot: HTMLElement | null; title: st
         <ul>{score.good?.map((g: string) => <li key={g}>✓ {g}</li>)}{score.improve?.map((p: any) => <li key={p.point}><b>{p.point}</b>: {p.how}</li>)}</ul></div>}
     </section>
     {live && createPortal(<div className="x-voice" role="dialog" aria-label="Voice debate">
-      <button className={`x-orb ${live === 'Speaking…' || live === 'Listening…' ? 'on' : ''}`} onClick={startVoice} aria-label="Talk" />
+      <DebateJerry state={live} player={player} onTap={startVoice} />
       <p role="status">{live}</p><p>{talk[talk.length - 1]?.content}</p>{error && <p role="alert">{error}</p>}
       <button onClick={endVoice}>End voice chat</button></div>, document.body)}
     {signOpen && createPortal(<div className="x-sign" role="dialog" aria-modal="true" aria-label="Sign language debate">
@@ -269,7 +269,7 @@ export function StoryPage({ onSave }: { onSave: (a: ReadingArticle) => void }) {
     const take = () => {
       const order = storyOrder.next; if (!order) return; storyOrder.next = undefined;
       const { characters, submit, ...rest } = order; let i = 0;
-      setForm((f) => ({ ...f, ...(rest.genre && { genre: rest.genre }), ...(rest.wish && { wish: rest.wish }) }));
+      setForm((f) => ({ ...f, ...(rest.genre && { genre: rest.genre }), ...(rest.wish && { wish: rest.wish }), ...(rest.language && { language: rest.language }) }));
       if (submit && !characters) setForm((f) => f.characters ? f : { ...f, characters: 'Jerry, a curious red panda' });
       const type = () => {
         if (characters && i < characters.length) { const part = characters.slice(0, ++i); setForm((f) => ({ ...f, characters: part })); timer = window.setTimeout(type, 30); }
@@ -277,8 +277,8 @@ export function StoryPage({ onSave }: { onSave: (a: ReadingArticle) => void }) {
       };
       type();
     };
-    take(); window.addEventListener('jerry:story', take);
-    return () => { window.removeEventListener('jerry:story', take); window.clearTimeout(timer); };
+    const first = window.setTimeout(take); window.addEventListener('jerry:story', take);
+    return () => { window.removeEventListener('jerry:story', take); window.clearTimeout(first); window.clearTimeout(timer); };
   }, []);
   useEffect(() => { if (busy) window.dispatchEvent(new CustomEvent('jerry:mood', { detail: 'write' })); }, [busy]);
   const set = (key: string) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
@@ -321,31 +321,79 @@ export function WeekTime({ days }: { days: Record<string, number> }) {
   return <div className="x-week" aria-label="Time spent this week"><small>This week · {week[6].min} min on site today</small><div>{week.map((d, i) => <span key={i} title={`${d.min} min`}><i style={{ height: `${(d.min / max) * 40 + 2}px` }} />{d.label}</span>)}</div></div>;
 }
 
+const GESTURES: Record<string, [string, string, string?]> = { Thumb_Up: ['👍', 'yes'], Thumb_Down: ['👎', 'no'], Open_Palm: ['✋', 'stop'], Victory: ['✌️', 'peace'], ILoveYou: ['🤟', 'love'], Closed_Fist: ['✊', 'brave'], Pointing_Up: ['☝️', 'sky'],
+  good: ['👌', 'good'], friend: ['🤙', 'friend'], magic: ['🤘', 'magic'], water: ['💧', 'water', '3 fingers'], family: ['🏡', 'family', '4 fingers'], look: ['👀', 'look', 'L shape'], small: ['🐭', 'small', 'little finger'], home: ['👇', 'home', 'point down'] };
+
+type Joint = { x: number; y: number; z: number };
+const gap = (a: Joint, b: Joint) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const angle = (a: Joint, b: Joint, c: Joint) => { const u = [a.x - b.x, a.y - b.y, a.z - b.z], v = [c.x - b.x, c.y - b.y, c.z - b.z]; return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v))))) * 180 / Math.PI; };
+
+/** The eight extra signs, read from which fingers are straight. w = 3D joints, s = on-screen joints. */
+function shapeOf(w: Joint[], s: Joint[]) {
+  const palm = gap(w[0], w[9]);
+  const up = [[5, 6, 8], [9, 10, 12], [13, 14, 16], [17, 18, 20]].map(([base, mid, tip]) => angle(w[base], w[mid], w[tip]) > 150 && gap(w[0], w[tip]) > gap(w[0], w[mid]));
+  const thumb = angle(w[2], w[3], w[4]) > 145 && gap(w[4], w[9]) > palm * 0.8;
+  const fingers = up.map(Number).join('');
+  if (gap(w[4], w[8]) < palm * 0.35 && up[1] && up[2] && up[3]) return 'good';
+  if (fingers === '0001') return thumb ? 'friend' : 'small';
+  if (fingers === '1000') return s[8].y > s[5].y + 0.08 ? 'home' : thumb ? 'look' : '';
+  if (thumb) return '';
+  return fingers === '1001' ? 'magic' : fingers === '1110' ? 'water' : fingers === '1111' ? 'family' : '';
+}
+
 export function SignStory({ onSave }: { onSave: (a: ReadingArticle) => void }) {
-  const video = useRef<HTMLVideoElement>(null); const stream = useRef<MediaStream | null>(null);
-  const [camera, setCamera] = useState(false); const [text, setText] = useState(''); const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
-  useEffect(() => () => stream.current?.getTracks().forEach((t) => t.stop()), []);
-  const run = async (label: string, job: () => Promise<void>) => { setBusy(true); setStatus(label); try { await job(); } catch (e) { setStatus((e as Error).message); } setBusy(false); };
-  const start = () => run('Opening camera…', async () => { stream.current = await navigator.mediaDevices.getUserMedia({ video: true }); video.current!.srcObject = stream.current; await video.current!.play(); setCamera(true); setStatus('Camera ready.'); });
-  const read = () => run('Sign now…', async () => {
-    const canvas = Object.assign(document.createElement('canvas'), { width: 480, height: 360 }); const frames: string[] = [];
-    for (let i = 0; i < 8; i++) { await new Promise((r) => setTimeout(r, 500)); setStatus(`Sign now… ${8 - i}`); canvas.getContext('2d')!.drawImage(video.current!, 0, 0, 480, 360); frames.push(canvas.toDataURL('image/jpeg', 0.55).split(',')[1]); }
-    setStatus('Reading your signs…');
-    const r = await post('/sign', { frames, language: 'en-IN' });
-    if (!r.text?.trim() || r.text.trim() === '[UNCLEAR]') { setStatus('I could not read that. Try again with your hands in frame.'); return; }
-    setText((old) => `${old} ${r.text}`.trim()); setStatus('Check the words, then create your story.');
-  });
-  const create = () => run('Jerry is writing your story…', async () => {
-    const s = await post('/story', { genre: 'Friendship', characters: 'Choose characters that suit the idea', wish: `A two paragraph story about: ${text}`, language: 'en-IN' });
-    onSave(newArticle(s.title, s.paragraphs, 'en-IN', 'My story'));
-  });
-  return <main className="destination-page sign-story"><div className="destination-page-heading"><h1>Sign a story</h1><p>Sign a short thought, check the words, and turn them into a story.</p></div>
-    <div className="story-split"><div><video ref={video} muted playsInline aria-label="Camera preview" />
-      <div className="x-row">{camera ? <button disabled={busy} onClick={read}>Read my signs</button> : <button disabled={busy} onClick={start}>Turn on camera</button>}
-        {[['👍', 'yes'], ['👎', 'no'], ['✋', 'stop'], ['🤟', 'I love you'], ['👋', 'hello']].map(([emoji, word]) => <button key={word} onClick={() => setText((old) => `${old} ${word}`.trim())}>{emoji} {word}</button>)}</div>
-      <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="Your signed words appear here" aria-label="Detected words" />
-      <div className="x-row"><button className="x-primary" disabled={busy || !text} onClick={create}>Create story</button></div><p role="status">{status}</p>
-      <small>Up to 8 camera snapshots are sent to the AI service when you press Read my signs.</small></div>
-      <aside className="story-jerry"><JerryArt mood={busy ? 'write' : 'idle'} /></aside></div></main>;
+  const video = useRef<HTMLVideoElement>(null); const stopCamera = useRef(() => {}); const alive = useRef(true);
+  const [camera, setCamera] = useState(false); const [words, setWords] = useState(''); const [seen, setSeen] = useState('');
+  const [status, setStatus] = useState(''); const [busy, setBusy] = useState(false);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; stopCamera.current(); }; }, []);
+  const addWord = (word: string) => setWords((old) => old.split(' ').filter(Boolean).length < 4 ? `${old} ${word}`.trim() : old);
+  const start = async () => {
+    setBusy(true); setStatus('Loading hand tracking…');
+    try {
+      const { FilesetResolver, GestureRecognizer } = await import('@mediapipe/tasks-vision');
+      const files = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm');
+      const hands = await GestureRecognizer.createFromOptions(files, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task' }, runningMode: 'VIDEO' });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      if (!alive.current || !video.current) { stream.getTracks().forEach((t) => t.stop()); hands.close(); return; }
+      video.current.srcObject = stream; await video.current.play();
+      let current = '', since = 0, added = '';
+      const timer = window.setInterval(() => {
+        if (!video.current || video.current.readyState < 2) return;
+        const found = hands.recognizeForVideo(video.current, performance.now());
+        const top = found.gestures[0]?.[0];
+        const extra = found.landmarks[0] ? shapeOf(found.worldLandmarks[0], found.landmarks[0]) : '';
+        const known = top && top.score > 0.5 && GESTURES[top.categoryName] ? top.categoryName : '';
+        const name = known === 'ILoveYou' ? known : extra || known;
+        if (name !== current) { current = name; since = performance.now(); setSeen(name); if (!name) added = ''; }
+        else if (name && name !== added && performance.now() - since > 550) { added = name; addWord(GESTURES[name][1]); }
+      }, 90);
+      stopCamera.current = () => { window.clearInterval(timer); stream.getTracks().forEach((t) => t.stop()); hands.close(); };
+      setCamera(true); setStatus('Hold a sign for half a second. Lower your hand between words.');
+    } catch (e) { setStatus((e as Error).name === 'NotAllowedError' ? 'Allow camera access, then try again.' : `Hand tracking could not start: ${(e as Error).message}`); }
+    setBusy(false);
+  };
+  const create = async () => {
+    setBusy(true); setStatus('Jerry is writing your story…');
+    try {
+      const s = await post('/story', { genre: 'Friendship', characters: 'Choose characters that suit the idea', wish: `A two paragraph story built from these signed words: ${words}`, language: 'en-IN' });
+      onSave(newArticle(s.title, s.paragraphs, 'en-IN', 'My story'));
+    } catch (e) { setStatus((e as Error).message); setBusy(false); }
+  };
+  return <main className="destination-page sign-story"><div className="destination-page-heading"><h1>Sign a story</h1><p>Show up to four signs, then turn the words into a story.</p></div>
+    <div className="story-split"><div>
+      <div className="sign-view"><video ref={video} muted playsInline aria-label="Camera preview" />{seen && <b>{GESTURES[seen][0]} {GESTURES[seen][1]}</b>}</div>
+      <div className="x-row">{!camera && <button className="x-primary" disabled={busy} onClick={start}>Turn on camera</button>}
+        {Object.values(GESTURES).map(([emoji, word, how]) => <button key={word} type="button" onClick={() => addWord(word)}>{emoji} {word}{how && <small> · {how}</small>}</button>)}</div>
+      <input value={words} onChange={(e) => setWords(e.target.value)} placeholder="Your signed words appear here" aria-label="Signed words" />
+      <div className="x-row"><button className="x-primary" disabled={busy || !words} onClick={create}>Create story</button><button type="button" disabled={!words} onClick={() => setWords('')}>Clear</button></div>
+      <p role="status">{status}</p><small>Your camera video stays on this device.</small></div>
+      <aside className="story-jerry"><JerryArt mood={busy && camera ? 'write' : 'idle'} /></aside></div></main>;
+}
+
+export function QrShare() {
+  const url = import.meta.env.VITE_PUBLIC_URL || window.location.origin;
+  const [code, setCode] = useState('');
+  useEffect(() => { void import('qrcode').then((qr) => qr.toDataURL(url, { width: 360, margin: 2 })).then(setCode); }, [url]);
+  return <div className="qr-share"><strong>Open Clariv on your phone</strong>{code && <img src={code} alt="QR code for this website" />}<a href={url} target="_blank" rel="noreferrer">{url}</a>
+    <small>{/localhost|127\.0\.0\.1/.test(url) ? 'This address only works on this computer. Add your live link as VITE_PUBLIC_URL.' : 'Scan it with your phone camera, or open the link.'}</small></div>;
 }

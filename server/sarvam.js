@@ -16,7 +16,7 @@ export class SarvamError extends Error {
 
 export function requireKey() {
   const key = process.env.SARVAM_API_KEY;
-  if (!key) throw new SarvamError('Sarvam is not connected yet. Add SARVAM_API_KEY to .env to enable live AI.', 503);
+  if (!key) throw new SarvamError('The service is not connected yet. Add the API key to .env to enable live AI.', 503);
   return key;
 }
 
@@ -42,15 +42,15 @@ export async function callSarvam(path, body) {
         signal: AbortSignal.timeout(45_000),
       });
     } catch (error) {
-      if (error?.name === 'TimeoutError') throw new SarvamError('Sarvam took too long to respond. Please try again.', 504);
-      throw new SarvamError('Could not reach Sarvam. Check your connection and try again.', 502);
+      if (error?.name === 'TimeoutError') throw new SarvamError('The service took too long to respond. Please try again.', 504);
+      throw new SarvamError('Could not reach the service. Check your connection and try again.', 502);
     }
 
     if (response.ok) {
       try {
         return await response.json();
       } catch {
-        throw new SarvamError('Sarvam returned an unreadable response. Please try again.', 502);
+        throw new SarvamError('The service returned an unreadable response. Please try again.', 502);
       }
     }
 
@@ -61,16 +61,16 @@ export async function callSarvam(path, body) {
 
     const status = response.status === 429 ? 429 : response.status === 402 ? 402 : response.status === 401 || response.status === 403 ? 503 : 502;
     const message = response.status === 429
-      ? 'Sarvam is busy right now. Please wait a moment and try again.'
+      ? 'The service is busy right now. Please wait a moment and try again.'
       : response.status === 402
-        ? 'The Sarvam account has no available credits. Check its billing dashboard.'
+        ? 'The service account has no available credits. Check its billing dashboard.'
         : response.status === 401 || response.status === 403
-          ? 'Sarvam did not accept this API key. Check SARVAM_API_KEY in .env.'
-          : 'Sarvam could not complete that request. Please try again.';
+          ? 'The service did not accept this API key. Check the API key in .env.'
+          : 'The service could not complete that request. Please try again.';
     console.error(`Sarvam ${path} returned HTTP ${response.status}`);
     throw new SarvamError(message, status);
   }
-  throw new SarvamError('Sarvam could not complete that request. Please try again.', 502);
+  throw new SarvamError('The service could not complete that request. Please try again.', 502);
 }
 
 export async function complete(messages, maxTokens = 450, model = 'sarvam-105b') {
@@ -83,9 +83,9 @@ export async function complete(messages, maxTokens = 450, model = 'sarvam-105b')
   });
   const choice = result?.choices?.[0];
   const answer = choice?.message?.content;
-  if (choice?.finish_reason === 'length') throw new SarvamError('Sarvam reached its response limit before completing the answer. Try a shorter passage.', 502);
-  if (choice?.finish_reason === 'content_filter') throw new SarvamError('Sarvam could not return an answer for that passage.', 502);
-  if (typeof answer !== 'string' || !answer.trim()) throw new SarvamError('Sarvam returned an empty answer. Please try again.', 502);
+  if (choice?.finish_reason === 'length') throw new SarvamError('The service reached its response limit before completing the answer. Try a shorter passage.', 502);
+  if (choice?.finish_reason === 'content_filter') throw new SarvamError('The service could not return an answer for that passage.', 502);
+  if (typeof answer !== 'string' || !answer.trim()) throw new SarvamError('The service returned an empty answer. Please try again.', 502);
   return answer.trim();
 }
 
@@ -135,7 +135,7 @@ function splitTranslation(text, limit = 900) {
 
 export async function translateText(text, targetLanguage) {
   if (text.length > 20_000) throw new SarvamError('This passage is too large for one translation request. Select a shorter section.', 413);
-  if (!MAYURA_LANGUAGES.has(targetLanguage)) throw new SarvamError('Choose a language supported by Mayura.', 400);
+  if (!MAYURA_LANGUAGES.has(targetLanguage)) throw new SarvamError('Choose a language supported for translation.', 400);
   const paragraphs = text.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean);
   const output = [];
   let sourceLanguage = 'unknown';
@@ -151,7 +151,7 @@ export async function translateText(text, targetLanguage) {
         output_script: 'fully-native',
       });
       if (typeof result?.translated_text !== 'string' || !result.translated_text.trim()) {
-        throw new SarvamError('Sarvam returned an empty translation. Please try again.', 502);
+        throw new SarvamError('The service returned an empty translation. Please try again.', 502);
       }
       translatedParts.push(result.translated_text.trim());
       if (sourceLanguage === 'unknown' && result.source_language_code) sourceLanguage = result.source_language_code;
@@ -170,7 +170,7 @@ export async function translateText(text, targetLanguage) {
 
 export async function textToSpeech(text, language, pace) {
   const voice = LANGUAGE_BY_CODE.get(language);
-  if (!TTS_LANGUAGES.has(language) || voice?.speechModel !== 'bulbul:v3') throw new SarvamError('Bulbul does not support that narration language yet.', 400);
+  if (!TTS_LANGUAGES.has(language) || voice?.speechModel !== 'bulbul:v3') throw new SarvamError('Narration does not support that narration language yet.', 400);
   if (!text || text.length > 2500) throw new SarvamError('Select a sentence of 2,500 characters or fewer to narrate.', 400);
   const result = await callSarvam('/text-to-speech', {
     text,
@@ -182,11 +182,11 @@ export async function textToSpeech(text, language, pace) {
   });
   const audio = result?.audios?.[0];
   if (typeof audio !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(audio) || audio.length % 4 !== 0) {
-    throw new SarvamError('Bulbul returned invalid audio data. Please try again.', 502);
+    throw new SarvamError('Narration returned invalid audio data. Please try again.', 502);
   }
   const wav = Buffer.from(audio, 'base64');
   if (wav.length < 12 || wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') {
-    throw new SarvamError('Bulbul returned an invalid WAV audio file. Please try again.', 502);
+    throw new SarvamError('Narration returned an invalid WAV audio file. Please try again.', 502);
   }
   return { audio, mimeType: 'audio/wav', languageCode: language, speaker: voice.speaker };
 }
